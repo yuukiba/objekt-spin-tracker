@@ -7,6 +7,18 @@
 A self-hosted Progressive Web App (PWA) for tracking **Objekt Spin** records for Cosmo, supporting Windows, iPad, and iPhone with PWA installation.  
 Current version: **v3.8.2**.
 
+## Features
+
+- **Multi-account management** — track multiple accounts with email, account ID, numeric code, Objekt count, and device; enable/disable accounts without deleting their history.
+- **Spin recording** — record FCO, Fail (碎), or PCO results with PCO appearance flag, PCO position (1–16), and editable timestamps.
+- **Spin counter & timers** — automatic spin count (0–3), configurable countdown timer, auto-recovery when a timer expires, and manual spin-count editing.
+- **Statistics dashboard** — global and per-account totals, daily and monthly summaries, paginated history, fail/PCO rates, PCO hit probability with 95% Wilson score interval, and built-in reference rates.
+- **Advanced analytics panel** — rolling win-rate chart, daily fluctuation chart, account performance ranking, 4×4 Bayesian PCO position heatmap, and SPRT-based PCO burst detection.
+- **Efficient workflow** — list and card views, multi-column sorting, instant search, account detail modal, and keyboard shortcuts (F/S/P recording with Y/N confirmation).
+- **Sidebar tools** — paginated PCO position log with inline position editing and a 1–16 random number picker.
+- **Data management** — JSON backup export/import, CSV export, and incremental cloud sync.
+- **PWA experience** — installable on Windows, iPad, and iPhone; service-worker asset caching; dark/light themes; responsive Traditional Chinese UI.
+
 ## Architecture
 
 ```
