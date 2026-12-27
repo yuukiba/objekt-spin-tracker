@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Wrangler / Cloudflare
+.wrangler/
+wrangler.toml
+
+# Local data
+data/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Editor / IDE
+/.vscode
+/.idea
+*.swp
+*.swo
+
+# Claude
+/.claude
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Backup data (user exports)
+nft-spin-backup-*.json

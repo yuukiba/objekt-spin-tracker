@@ -1,0 +1,14 @@
+{
+  "name": "objekt-spin-tracker",
+  "version": "3.8.2",
+  "description": "Objekt Spin 記錄管理 - Cloudflare Pages + D1",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public --branch master",
+    "db:migrate": "wrangler d1 migrations apply objekt-spin-tracker-db --remote",
+    "db:create": "wrangler d1 create objekt-spin-tracker-db"
+  },
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  }
+}

@@ -1,0 +1,3576 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>OBJEKT SPIN TRACKER</title>
+<script>
+// Apply the user's preferred theme before first paint to prevent
+// iOS PWA splash-screen flash / FOUC during WKWebView launch.
+// This runs synchronously in <head> before any rendering occurs.
+(function(){
+  var key = 'nft_spin_theme';
+  var t = localStorage.getItem(key);
+  if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spin Tracker">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fusion-pixel-12px-monospaced-tc@5.2.5/index.css">
+<style>
+@font-face { font-family: 'Mobile Font'; src: url('/fonts/mobile-font.regular.woff2') format('woff2'); font-weight: normal; font-style: normal; font-display: swap; }
+:root {
+  --bg: #ffffff; --bg-alt: #f5f5f7; --bg-dark: #000000;
+  --card: #ffffff; --text: #1d1d1f; --text2: #6b6b70;
+  --border: rgba(0,0,0,0.08); --hover: #f5f5f7; --shadow: rgba(0,0,0,0.025);
+  --accent: #000000; --accent-hover: #333333; --danger: #ff3b30;
+  --fco: #FF7477; --fco-bg: #fff0f0; --sui: #8e8e93; --sui-bg: #f2f2f7;
+  --warn: #ff9500;
+  --pco: #af52de; --pco-bg: #f5f0ff; --modal-bg: rgba(0,0,0,0.5);
+  --bevel-hi: rgba(255,255,255,0.2); --bevel-lo: rgba(0,0,0,0.04);
+  --glow: rgba(0,0,0,0.15); --text2-40: rgba(107,107,112,0.4);
+  --retro-bg: #FFFFFF; --retro-shadow-lo: #D1D1D6; --retro-shadow-hi: #FFFFFF; --retro-border: #AEAEB2;
+  /* Spacing system (4px base) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+}
+[data-theme="dark"] {
+  --bg: #000000; --bg-alt: #1d1d1f; --bg-dark: #000000;
+  --card: #1d1d1f; --text: #f5f5f7; --text2: #86868b;
+  --border: rgba(255,255,255,0.1); --hover: #2c2c2e; --shadow: rgba(0,0,0,0.15);
+  --accent: #FFFFFF; --accent-hover: #CCCCCC; --danger: #ff453a;
+  --fco: #FF7477; --sui: #aeaeb2; --fco-bg: #3d2025; --sui-bg: #2a2a2c; --pco-bg: #322547;
+  --warn: #ff9f0a;
+  --modal-bg: rgba(0,0,0,0.7);
+  --bevel-hi: rgba(255,255,255,0.08); --bevel-lo: rgba(0,0,0,0.1);
+  --glow: rgba(255,255,255,0.15); --text2-40: rgba(134,134,139,0.4);
+  --retro-bg: #1D1D1F; --retro-shadow-lo: #0A0A0A; --retro-shadow-hi: #3A3A3C; --retro-border: #000000;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+::selection { background: var(--accent); color: var(--bg); }
+::-moz-selection { background: var(--accent); color: var(--bg); }
+button, input, select, textarea { font-family: inherit; accent-color: var(--accent); }
+/* iOS PWA: remove default translucent tap highlight on interactive elements */
+button, input, select, textarea, .btn, .btn-spin, .spin-choice-btn, .sidebar-fab { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* :focus sets same style so :focus-visible is not needed on keyboard nav alone, but provide fallback for older browsers */
+:focus:not(:focus-visible) { outline: none; }
+html {
+  background: var(--bg);
+}
+body {
+  font-family: 'Fusion Pixel 12px Monospaced TC', 'Courier New', Courier, Monaco, Consolas, monospace;
+  background: transparent;
+  color: var(--text); line-height: 1.47059; min-height: 100dvh;
+  transition: color .5s cubic-bezier(0.28, 0.11, 0.32, 1);
+  -webkit-font-smoothing: none; -moz-osx-font-smoothing: grayscale;
+  image-rendering: pixelated;
+  overflow-x: hidden; scrollbar-width: none; -ms-overflow-style: none;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='2' height='2' fill='rgba(0,0,0,0.06)' /%3E%3C/svg%3E") repeat, var(--bg);
+  transition: background .5s cubic-bezier(0.28, 0.11, 0.32, 1);
+}
+[data-theme="dark"] body::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='2' height='2' fill='rgba(255,255,255,0.08)' /%3E%3C/svg%3E") repeat, var(--bg);
+}
+body::-webkit-scrollbar { display: none; }
+.container { max-width: 980px; margin: 0 auto; padding: 36px var(--space-5); }
+h1 { text-align: center; font-size: 36px; font-weight: normal; letter-spacing: 2px; margin-bottom: var(--space-6); color: var(--accent); font-family: 'Mobile Font', 'Fusion Pixel 12px Monospaced TC', 'Courier New', Courier, Monaco, Consolas, monospace; }
+.global-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: var(--space-8);
+}
+
+.stat-card {
+  background: var(--card); border: 2px solid var(--border); padding: var(--space-3) var(--space-4);
+  text-align: center; box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.stat-card:hover { transform: translate(-1px, -1px); box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi); }
+.stat-card .label { font-size: 12px; color: var(--text2); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.5px; }
+.stat-card .value { font-size: 30px; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-card .pco-count-hint { font-size: 12px; color: var(--pco); font-weight: 400; opacity: 0.4; }
+.stat-card.fco .value { color: var(--fco); }
+.stat-card.sui .value { color: var(--sui); }
+.stat-card.pco .value { color: var(--pco); }
+.stat-card.pco, .mini-stat.pco { position: relative; }
+.toolbar {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-2); margin-bottom: var(--space-6);
+}
+.toolbar > * { width: 100%; }
+.toolbar .btn { width: 100%; }
+.toolbar .dropdown-wrap { width: 100%; }
+.toolbar .dropdown-wrap > .btn { width: 100%; }
+.btn {
+  padding: 6px 18px; border: 2px solid var(--border); cursor: pointer;
+  font-size: 13px; font-weight: 500; line-height: 1.2; letter-spacing: 0.5px;
+  background: var(--card); color: var(--text);
+  box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+  transition: all 0.1s ease;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi); }
+.btn:disabled, .btn-primary:disabled, .btn-outline:disabled, .btn-danger:disabled { pointer-events: none; opacity: 0.35; }
+.btn-primary { background: var(--card); color: var(--text); border: 2px solid var(--border); }
+.btn-primary:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); box-shadow: 1px 1px 0 var(--shadow), 0 0 10px var(--glow); }
+.btn-outline {
+  background: var(--card); color: var(--text); border: 2px solid var(--border);
+}
+.btn-outline:hover { background: var(--hover); border-color: var(--text2); box-shadow: 1px 1px 0 var(--shadow); }
+.btn-danger { background: var(--card); color: var(--danger); border: 2px solid var(--border); }
+.btn-danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); box-shadow: 1px 1px 0 var(--shadow); }
+.btn-sm { padding: 4px 10px; font-size: 12px; line-height: 1.2; }
+/* 圖示按鈕統一系統：
+   不同 Unicode 符號在同一 font-size 下字面框大小與垂直位置都不同（例如 ⊘
+   偏小、◷ 偏大、# 偏小），單純調字號無法對齊。此處用 inline-flex 置中 +
+   固定 line-height:1 消除行高造成的垂直偏移，再對每個符號單獨設定 font-size
+   讓「視覺大小」一致。內容用 <span class="ico-g"> 包裹以便精準控制。 */
+.ico {
+  display: inline-flex; align-items: center; justify-content: center;
+  line-height: 1; font-weight: 500; font-size: 14px;
+  /* 固定 34×34 方形（含邊框，border-box），讓不同字形（◷ 偏扁寬、# 偏高窄）
+     的按鈕外形完全一致——按鈕大小不再跟著字形走，只有內部符號大小不同。
+     想改按鈕大小就統一改這裡的 34px（列表模式窄屏會以 flex 覆蓋寬度）。 */
+  box-sizing: border-box; width: 34px; height: 34px; padding: 0;
+  /* inline-flex 默認 vertical-align: baseline，不同 glyph/font 的 baseline
+     不同會導致按鈕整體上下錯位。改為 middle 按視覺中線對齊，不受 baseline 影響。 */
+  vertical-align: middle;
+}
+/* .ico-g 以 block + line-height:1 消除行高造成的垂直偏移，確保符號在按鈕正中 */
+.ico > .ico-g { display: block; line-height: 1; }
+/* 幾何符號（◷ ⊘ ▶ ↺）多數等寬字體不含，會回退到系統符號字體；為求 iOS 與
+   Windows 呈現一致，這些沿用 UI 預設字體。只有 ASCII 的 # 與 { } 用等寬字體
+   以貼合程式碼風格。字面框大小逐符號用 em 校正到與 ◷ 相近的視覺大小。 */
+.ico-count, .ico-edit {
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", "Consolas", monospace;
+}
+/* position:relative 的 left/top 為逐符號字形在其字面框內偏移的微調，
+   數值皆為 1px 級，對 iOS 與桌面回退字體都安全。 */
+.ico-timer  > .ico-g { font-size: 0.92em; position: relative; left: 1px; } /* ◷ 稍縮小並右移置中 */
+.ico-count  > .ico-g { font-size: 1.15em; }   /* # 字形偏小，放大 */
+.ico-edit   > .ico-g { font-size: 0.84em; letter-spacing: -0.04em; position: relative; top: 1px; } /* { } 偏寬且偏上，縮小並下移 */
+.ico-disable> .ico-g { font-size: 1.32em; position: relative; top: 1px; } /* ⊘ 明顯偏小且偏上，放大並下移 */
+.ico-enable > .ico-g { font-size: 1.00em; position: relative; left: 1px; } /* ▶ 置中微調 */
+.ico-reset  > .ico-g { font-size: 1.18em; }   /* ↺ 偏小 */
+/* ── Classic Mac OS Bevel Button ── */
+.btn-retro {
+  background-color: var(--retro-bg); color: var(--text); border: none; border-radius: 2px;
+  box-shadow: -1px -1px 0px 0px var(--retro-shadow-lo) inset, 1px 1px 0px 0px var(--retro-shadow-hi) inset, 0px 0px 0px 1px var(--retro-border);
+  outline: none; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: none; font-weight: 500; -webkit-tap-highlight-color: transparent;
+}
+.btn-retro:hover { box-shadow: -1px -1px 0px 0px var(--retro-shadow-lo) inset, 1px 1px 0px 0px var(--retro-shadow-hi) inset, 0px 0px 0px 1px var(--retro-border); }
+.btn-retro:active {
+  background-color: var(--retro-bg) !important;
+  box-shadow: 1px 1px 0px 0px var(--retro-shadow-lo) inset, -1px -1px 0px 0px var(--retro-shadow-hi) inset, 0px 0px 0px 1px var(--retro-border);
+  opacity: 1 !important; border-color: transparent !important;
+}
+.btn-retro:focus-visible { background-color: color-mix(in srgb, var(--retro-bg) 97%, var(--text)); outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn-retro:disabled { pointer-events: none; opacity: 0.4; }
+.btn-spin {
+  background: var(--card); color: var(--text);
+  font-size: 15px; padding: 8px 24px; font-weight: 500; line-height: 1.2;
+  border: 2px solid var(--border); cursor: pointer;
+  box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+  transition: all 0.1s ease;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.btn-spin:hover {
+  background: var(--accent); color: var(--bg); border-color: var(--accent-hover);
+  box-shadow: 1px 1px 0 var(--shadow), 0 0 10px var(--glow);
+}
+.btn-spin:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow), 0 0 6px var(--glow); }
+.btn-spin:disabled { pointer-events: none; opacity: 0.35; }
+.dropdown-wrap {
+  position: relative;
+}
+.dropdown-menu {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  margin-top: 6px; background: var(--card);
+  box-shadow: 1px 1px 0 var(--shadow); border: 2px solid var(--border);
+  min-width: 160px; opacity: 0; visibility: hidden; z-index: 100;
+  transition: opacity 0.2s, visibility 0.2s;
+}
+.dropdown-wrap.open .dropdown-menu { opacity: 1; visibility: visible; }
+@media (hover: hover) and (pointer: fine) {
+  .dropdown-wrap:hover .dropdown-menu { opacity: 1; visibility: visible; }
+}
+.dropdown-item {
+  padding: 10px 16px; font-size: 13px; cursor: pointer; white-space: nowrap;
+  transition: background 0.15s;
+}
+.dropdown-item:hover { background: var(--hover); }
+.account-card {
+  background: var(--card); border: 2px solid var(--border); padding: 14px;
+  box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  min-width: 0;
+}
+body.first-load .account-card {
+  opacity: 0; animation: fadeIn 0.6s cubic-bezier(0.28, 0.11, 0.32, 1) forwards;
+}
+.account-card:hover { transform: translate(-1px, -1px); box-shadow: 1px 1px 0 var(--shadow); }
+.account-header {
+  display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;
+}
+.account-info { flex: 1; min-width: 0; overflow: hidden; }
+.account-info h3 { font-size: 18px; font-weight: 600; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-info p { font-size: 12px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+.account-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.account-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0;
+}
+.mini-stat {
+  text-align: center; padding: 6px 4px;
+  background: var(--bg-alt); font-size: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  position: relative;
+  border: 2px solid var(--border);
+}
+.mini-stat .mv { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-stat.fco .mv { color: var(--fco); }
+.mini-stat.sui .mv { color: var(--sui); }
+.mini-stat.pco .mv { color: var(--pco); }
+.mini-stat .ml { color: var(--text2); margin-top: 2px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-stat .pco-count-hint { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--pco); font-weight: 400; opacity: 0.4; }
+.mini-stat::before { content: ''; display: block; flex: 1; }
+.mini-stat::after { content: ''; display: block; height: 6px; flex-shrink: 0; }
+.timer-hint {
+  font-size: 13px; padding: 6px 12px;
+  background: var(--bg-alt); margin-bottom: 10px; text-align: center; font-weight: 500;
+  border: 2px solid var(--border);
+  box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+}
+.timer-hint.ready { color: var(--accent); font-weight: 600; }
+.timer-hint.waiting { color: var(--text2); }
+.timer-hint.waiting-empty { color: var(--text2); opacity: 0.5; }
+.spin-row { text-align: center; margin-bottom: 6px; }
+.record-item {
+  display: flex; align-items: center; gap: 8px; padding: var(--space-1) var(--space-2);
+  font-size: 13px; flex-wrap: wrap;
+  border-bottom: 1px dashed var(--border); margin-bottom: 4px;
+}
+.record-item:last-child { border-bottom: none; }
+.record-time { flex: 1; min-width: 110px; color: var(--text2); font-weight: 400; white-space: nowrap; }
+.result-tag {
+  padding: 3px 10px; font-size: 13px; font-weight: 500;
+  border: 2px solid var(--border);
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+.result-tag.FCO { background: var(--fco-bg); color: var(--fco); }
+.result-tag.碎 { background: var(--sui-bg); color: var(--sui); }
+.result-tag.PCO { background: var(--pco-bg); color: var(--pco); }
+.pco-note { font-size: 12px; color: var(--pco); margin-left: 2px; white-space: nowrap; font-weight: 500; }
+.pco-count-hint { font-size: 12px; color: var(--pco); margin-top: 2px; font-weight: 400; opacity: 0.65; line-height: 1.2; }
+.pco-hint-frac { font-size: 0.6em; opacity: 0.5; font-weight: 400; }
+.daily-stats-section { margin-bottom: 10px; }
+.record-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.record-actions .btn { padding: 4px 10px; font-size: 13px; }
+.record-actions .btn-retro { padding: 6px 12px; font-size: 13px; }
+.edit-row {
+  --edit-h: 38px;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: var(--space-3) var(--space-4); background: var(--bg-alt); margin-bottom: 8px;
+  border: 2px dashed var(--border);
+}
+/* 第一行：時間框佔滿整寬；第二行：結果框 + PCO + 動作按鈕同一列對齊。
+   在窄容器（如 360px 詳情彈窗）也不會擠壓換行。 */
+.edit-row-2 { display: flex; align-items: stretch; gap: 8px; }
+/* 所有控件統一高度、盒模型與外觀，確保同一行內上下對齊、大小一致。
+   -webkit-appearance:none 關閉 iOS Safari 對 datetime-local 的原生圓角。 */
+.edit-row .edit-field {
+  height: var(--edit-h); box-sizing: border-box;
+  border: 2px solid var(--border); background: var(--card); color: var(--text);
+  font-size: 14px; font-family: inherit;
+  -webkit-appearance: none; appearance: none; border-radius: 0;
+  transition: border-color 0.15s ease; accent-color: var(--accent);
+}
+.edit-row input.edit-time { width: 100%; padding: 0 12px; }
+.edit-row input.edit-time:focus { outline: none; border-color: var(--accent); }
+.edit-row .custom-select.edit-field { flex: 0 0 auto; padding: 0; min-width: 96px; }
+.edit-row .custom-select.edit-field .custom-select-trigger {
+  height: 100%; box-sizing: border-box; padding: 0 12px; font-size: 14px; border: none;
+  box-shadow: none;
+}
+.edit-pco-label {
+  display: flex; align-items: center; gap: 6px; font-size: 13px;
+  white-space: nowrap; height: var(--edit-h); cursor: pointer;
+}
+/* 文本與方框垂直居中對齊（靠 label 的 align-items:center），
+   選框回歸 .retro-checkbox 預設 18×18，不再拉高到 38px。 */
+.edit-pco-label .retro-checkbox { flex-shrink: 0; }
+.edit-pco-label span { line-height: 1; }
+.edit-actions { display: flex; gap: 6px; margin-left: auto; }
+.edit-actions .btn {
+  height: var(--edit-h); box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+/* ── Retro Checkbox ──
+   關閉 iOS Safari 原生圓角勾選框，改用方正復古樣式；勾選符號用 ::after
+   畫的邊框對勾，顏色固定為 accent，避免暗色模式下白勾白底看不見。 */
+.retro-checkbox {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; flex-shrink: 0; margin: 0; border-radius: 0;
+  border: 2px solid var(--border); background: var(--card); cursor: pointer;
+  position: relative; box-sizing: border-box;
+  box-shadow: inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+  transition: background 0.1s ease, border-color 0.1s ease;
+}
+.retro-checkbox:checked { background: var(--accent); border-color: var(--accent); }
+.retro-checkbox:checked::after {
+  content: ""; position: absolute;
+  left: 4px; top: 1px; width: 4px; height: 8px;
+  border: solid var(--bg); border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.retro-checkbox:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ── Custom Select Dropdown ── */
+.custom-select { position: relative; }
+.custom-select-trigger {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; border: 2px solid var(--border); cursor: pointer; text-align: left;
+  background: var(--card); color: var(--text);
+  box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+}
+.custom-select-trigger:focus-visible { border-color: var(--accent); outline: none; }
+.custom-select-arrow { font-size: 10px; color: var(--text2); margin-left: 8px; flex-shrink: 0; }
+.custom-select-dropdown {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 60;
+  background: var(--card); border: 2px solid var(--border);
+  box-shadow: 1px 1px 0 var(--shadow);
+  display: none; max-height: 180px; overflow-y: auto;
+}
+.custom-select.open .custom-select-dropdown { display: block; }
+.custom-select-option {
+  padding: 8px 12px; font-size: 14px; cursor: pointer;
+}
+.custom-select-option:hover { background: var(--hover); }
+.custom-select-option.selected { background: var(--accent); color: var(--bg); }
+.modal-overlay {
+  position: fixed; inset: 0; background: var(--modal-bg);
+  display: flex; align-items: center; justify-content: center; z-index: 1000;
+}
+.modal {
+  background: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, rgba(0,0,0,0.02) 2px, rgba(0,0,0,0.02) 4px), var(--card);
+  padding: var(--space-6);
+  width: 90%; max-width: 420px; border: 2px solid var(--border); box-shadow: 4px 4px 0 var(--shadow);
+  transform: scale(0.95); opacity: 0; animation: modalIn 0.3s cubic-bezier(0.28, 0.11, 0.32, 1) forwards;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+[data-theme="dark"] .modal {
+  background: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, rgba(255,255,255,0.025) 2px, rgba(255,255,255,0.025) 4px), #0A0A0C;
+  --text2: #A8A8AE;
+}
+.modal::-webkit-scrollbar { display: none; }
+@keyframes modalIn {
+  to { transform: scale(1); opacity: 1; }
+}
+.modal h2 { font-size: 24px; font-weight: 600; margin-bottom: 16px; }
+.modal label:not(.edit-pco-label) { display: block; font-size: 14px; margin-bottom: 6px; color: var(--text2); font-weight: 400; }
+.modal input:not(.retro-checkbox) {
+  width: 100%; padding: 10px 14px; border: 2px solid var(--border);
+  margin-bottom: 12px; background: var(--card);
+  color: var(--text); font-size: 15px;
+  accent-color: var(--accent);
+  box-shadow: inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+  transition: border-color 0.15s ease;
+}
+.modal input:not(.retro-checkbox):focus {
+  outline: none; border-color: var(--accent); box-shadow: inset 1px 1px 0 var(--accent);
+}
+.modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px; }
+.spin-choices { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+.spin-choice-btn {
+  padding: var(--space-3); border: 2px solid var(--border); width: 100%; box-sizing: border-box;
+  background: var(--card); color: var(--text); font-size: 15px;
+  font-weight: 500; cursor: pointer; transition: all 0.1s ease; text-align: center;
+  box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+}
+.spin-choice-btn:hover {
+  box-shadow: 2px 2px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+}
+.spin-choice-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+}
+.spin-choice-btn.fco {
+  background: #e8a9ab; border-color: #d09092; color: #fff;
+  box-shadow: inset -2px -2px 0 rgba(0,0,0,0.2), inset 1px 1px 0 rgba(255,255,255,0.15);
+}
+.spin-choice-btn.fco:hover {
+  background: #f0babc; box-shadow: inset -2px -2px 0 rgba(0,0,0,0.15), inset 1px 1px 0 rgba(255,255,255,0.12), 0 0 14px rgba(255,116,119,0.25);
+}
+.spin-choice-btn.fco:active {
+  transform: translate(1px, 1px);
+  box-shadow: inset -1px -1px 0 rgba(0,0,0,0.15), inset 1px 1px 0 rgba(255,255,255,0.1), 0 0 8px rgba(255,116,119,0.15);
+}
+.spin-choice-btn.sui {
+  background: #b0b0b4; border-color: #96969a; color: #fff;
+  box-shadow: inset -2px -2px 0 rgba(0,0,0,0.2), inset 1px 1px 0 rgba(255,255,255,0.15);
+}
+.spin-choice-btn.sui:hover {
+  background: #c0c0c4; box-shadow: inset -2px -2px 0 rgba(0,0,0,0.15), inset 1px 1px 0 rgba(255,255,255,0.12), 0 0 14px rgba(142,142,147,0.2);
+}
+.spin-choice-btn.sui:active {
+  transform: translate(1px, 1px);
+  box-shadow: inset -1px -1px 0 rgba(0,0,0,0.15), inset 1px 1px 0 rgba(255,255,255,0.1), 0 0 8px rgba(142,142,147,0.12);
+}
+.spin-choice-btn.pco {
+  background: #a48db5; border-color: #8b6f9e; color: #fff;
+  box-shadow: inset -2px -2px 0 rgba(0,0,0,0.2), inset 1px 1px 0 rgba(255,255,255,0.15);
+}
+.spin-choice-btn.pco:hover {
+  background: #b49dc5; box-shadow: inset -2px -2px 0 rgba(0,0,0,0.15), inset 1px 1px 0 rgba(255,255,255,0.12), 0 0 14px rgba(175,82,222,0.2);
+}
+.spin-choice-btn.pco:active {
+  transform: translate(1px, 1px);
+  box-shadow: inset -1px -1px 0 rgba(0,0,0,0.15), inset 1px 1px 0 rgba(255,255,255,0.1), 0 0 8px rgba(175,82,222,0.12);
+}
+.empty-hint { text-align: center; color: var(--text2); font-size: 14px; padding: 24px; grid-column: 1 / -1; font-weight: 400; }
+.account-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+}
+.collapsible-header {
+  font-size: 14px; font-weight: 500; color: var(--text2); cursor: pointer;
+  user-select: none; padding: 8px 0 4px 0; display: flex; align-items: center; gap: 6px;
+}
+.collapsible-header .arrow { transition: transform 0.3s cubic-bezier(0.28, 0.11, 0.32, 1); display: inline-block; }
+.collapsible-header .arrow.open { transform: rotate(90deg); }
+.collapsible-body { display: none; }
+.collapsible-body.open { display: block; overflow-x: auto; padding-bottom: 2px; }
+.monthly-stats-section {
+  background: var(--card); border: 2px solid var(--border); padding: var(--space-3) var(--space-5);
+  margin-bottom: 10px;
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+.monthly-table {
+  width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 2px;
+}
+.monthly-table th, .monthly-table td {
+  padding: 10px 12px; text-align: center; border-bottom: 1px dashed var(--border);
+}
+.monthly-table th { color: var(--text2); font-weight: 500; font-size: 13px; }
+.monthly-table-mini { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 2px; }
+.monthly-table-mini th, .monthly-table-mini td {
+  padding: var(--space-1) var(--space-2); text-align: center; border-bottom: 1px dashed var(--border);
+}
+.monthly-table-mini th { color: var(--text2); font-weight: 500; font-size: 12px; }
+.pagination {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-top: var(--space-2); font-size: 14px;
+}
+.pagination button { min-width: var(--space-8); }
+.pagination .page-info { color: var(--text2); font-weight: 400; }
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; display: none; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--text2); border-radius: 0; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text); }
+  .prob-sidebar { scrollbar-width: none; scrollbar-color: var(--text2) transparent; }
+.prob-sidebar::-webkit-scrollbar { display: none; }
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.account-card:nth-child(1) { animation-delay: 0.05s; }
+.account-card:nth-child(2) { animation-delay: 0.1s; }
+.account-card:nth-child(3) { animation-delay: 0.15s; }
+.account-card:nth-child(4) { animation-delay: 0.2s; }
+.account-card:nth-child(5) { animation-delay: 0.25s; }
+.account-card:nth-child(6) { animation-delay: 0.3s; }
+.account-card:nth-child(7) { animation-delay: 0.35s; }
+.account-card:nth-child(8) { animation-delay: 0.4s; }
+.account-card:nth-child(9) { animation-delay: 0.45s; }
+@media (min-width: 1400px) {
+  .account-grid { grid-template-columns: repeat(3, 1fr); }
+  .record-item { font-size: 12px; gap: 6px; flex-wrap: nowrap; }
+  .record-time { min-width: 80px; }
+  .result-tag { font-size: 12px; padding: 2px 6px; }
+  .pco-note { font-size: 12px; margin-left: 1px; }
+  .record-actions .btn { font-size: 12px; padding: 2px 5px; }
+  .record-actions .btn-retro { padding: 4px 7px; font-size: 12px; }
+}
+.prob-sidebar {
+  position: fixed; top: 0; right: 0; width: 260px; max-height: 100dvh;
+  overflow-y: auto; overflow-x: hidden; padding: var(--space-5) var(--space-4); z-index: 100;
+  background: var(--card); border-left: 2px solid var(--border);
+  box-shadow: -2px 0 0 var(--shadow);
+}
+.prob-sidebar h3 {
+  font-size: 14px; font-weight: 600; margin-bottom: 16px; color: var(--text2);
+}
+.prob-item {
+  margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px dashed var(--border);
+}
+.prob-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.prob-item .prob-label { font-size: 13px; color: var(--text2); margin-bottom: 6px; font-weight: 400; }
+.prob-item .prob-value { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.6; }
+.prob-item .prob-frac { font-size: 13px; color: var(--text2); font-weight: 400; }
+.sidebar-fab { display: none; }
+.sidebar-overlay { display: none; }
+.heatmap-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 8px; }
+.heatmap-cell {
+  aspect-ratio: 1; border: 2px solid var(--border); font-size: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  box-shadow: inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+  transition: opacity 0.2s; cursor: default; position: relative; min-height: 40px;
+}
+.heatmap-cell .pos-num { opacity: 0.4; font-size: 10px; }
+.heatmap-cell .pos-count { font-weight: 600; font-size: 14px; line-height: 1; }
+/* ─ v3.7.0: full-width rolling chart ─ */
+.rolling-chart-lg {
+  display: flex; gap: 2px; height: 100px; position: relative;
+  padding: 0 0 16px 0; margin-top: 0; overflow: hidden;
+}
+.chart-y-axis {
+  display: flex; flex-direction: column; justify-content: space-between;
+  width: 24px; flex-shrink: 0; text-align: right;
+}
+.chart-y-axis span { font-size: 10px; color: var(--text2); opacity: 0.6; line-height: 1; }
+.chart-bars-wrap {
+  flex: 1; display: flex; align-items: flex-end; gap: 1px; position: relative; min-width: 0;
+}
+.chart-bars-wrap .rolling-bar { flex: 1; min-width: 2px; border: 1px solid var(--border); box-shadow: inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi); }
+.chart-bars-wrap .y-line {
+  position: absolute; left: 0; right: 0; border-top: 1px dotted var(--border); opacity: 0.3;
+}
+.rolling-chart-lg .x-label {
+  position: absolute; bottom: 2px; font-size: 9px; color: var(--text2); opacity: 0.5; transform: translateX(-50%); white-space: nowrap;
+}
+/* — v3.7.0: advanced analysis panel — */
+.advanced-panel {
+  background: var(--card); border: 2px solid var(--border); padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-6);
+  box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+}
+.advanced-panel h3 { font-size: 14px; font-weight: 600; color: var(--text2); margin-bottom: 12px; }
+.advanced-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4);
+}
+.advanced-card {
+  display: flex; flex-direction: column;
+  border: 2px solid var(--border); padding: var(--space-3) var(--space-4);
+  box-shadow: inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+  min-height: 120px;
+}
+.advanced-card h4 { font-size: 13px; color: var(--text2); font-weight: 500; margin-bottom: 8px; flex-shrink: 0; }
+.advanced-card .card-body { flex: 1; min-height: 0; }
+.advanced-card .card-foot { margin-top: auto; padding-top: 0; flex-shrink: 0; }
+.daily-chart-wrap { position: relative; width: 100%; }
+.daily-chart-wrap svg { overflow: visible; }
+.daily-chart-hit-area { cursor: crosshair; }
+.daily-chart-point { outline: none; }
+.daily-chart-point.is-active > circle:first-of-type { r: 4; }
+.daily-chart-hover-line,
+.daily-chart-hover-ring,
+.daily-chart-hover-dot {
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.08s ease;
+}
+.daily-chart-hover-line { stroke: var(--text2); stroke-width: 1; stroke-dasharray: 2 3; }
+.daily-chart-hover-ring { fill: var(--card); stroke: var(--warn); stroke-width: 1.5; }
+.daily-chart-hover-dot { fill: var(--warn); stroke: var(--card); stroke-width: 1.5; }
+.daily-chart-hover-line.is-visible,
+.daily-chart-hover-ring.is-visible,
+.daily-chart-hover-dot.is-visible { opacity: 1; }
+.chart-hover-tooltip {
+  position: absolute; top: 6px; z-index: 2; pointer-events: none;
+  width: max-content; max-width: calc(100% - 8px); padding: 5px 7px;
+  background: var(--card); color: var(--text); border: 2px solid var(--border);
+  box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+  font-size: 10px; line-height: 1.35; opacity: 0; visibility: hidden; overflow: hidden;
+  transition: opacity 0.08s ease, visibility 0.08s ease;
+}
+.chart-hover-tooltip.is-visible { opacity: 1; visibility: visible; }
+.chart-hover-tooltip[data-anchor="left"] { transform: translateX(0); }
+.chart-hover-tooltip[data-anchor="center"] { transform: translateX(-50%); }
+.chart-hover-tooltip[data-anchor="right"] { transform: translateX(-100%); }
+.chart-tooltip-date {
+  color: var(--accent); font-weight: 600; letter-spacing: 0.3px;
+  padding-bottom: 2px; margin-bottom: 2px; border-bottom: 1px dotted var(--border);
+}
+.chart-tooltip-summary, .chart-tooltip-meta {
+  display: flex; align-items: center; gap: 10px; white-space: nowrap;
+}
+.chart-tooltip-summary strong { font-weight: 600; }
+.chart-tooltip-summary .chart-tooltip-fail { color: var(--warn); }
+.chart-tooltip-summary .chart-tooltip-pco { color: var(--pco); }
+.chart-tooltip-meta { color: var(--text2); opacity: 0.75; margin-top: 2px; font-size: 9px; }
+.rolling-chart-heading { position: relative; }
+.rolling-chart-heading > .chart-hover-tooltip {
+  top: -1px; right: 0; left: auto !important; width: auto; max-width: 68%; height: 22px;
+  min-height: 22px; transform: none !important; padding: 2px 5px; white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rolling-chart-heading > .chart-hover-tooltip .chart-tooltip-summary {
+  gap: 8px; overflow: hidden; text-overflow: ellipsis;
+}
+.rolling-chart-heading > .chart-hover-tooltip .chart-tooltip-comparison {
+  color: var(--text2); font-weight: 400;
+}
+.rolling-chart-wrap { position: relative; width: 100%; }
+.rolling-chart-wrap .chart-bars-wrap { cursor: crosshair; }
+.daily-chart-wrap, .rolling-chart-wrap, .rolling-chart-heading,
+.chart-hover-tooltip, .daily-chart-wrap svg text {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.daily-chart-wrap, .rolling-chart-wrap {
+  touch-action: pan-y pinch-zoom;
+}
+.chart-bars-wrap .rolling-reference-line { z-index: 4; pointer-events: none; }
+.chart-bars-wrap .rolling-bar { position: relative; z-index: 0; transition: filter 0.08s ease; }
+.chart-bars-wrap .rolling-bar.is-active {
+  z-index: 2; outline: 2px solid var(--accent); outline-offset: -2px; filter: brightness(1.15);
+}
+.rolling-legend { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1500px) {
+  .prob-sidebar { position: fixed; top: 0; right: 0; width: 66.67vw; max-width: 320px; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; border-radius: 0; z-index: 200; transform: translateX(100%); transition: transform .3s ease; border-left: 2px solid var(--border); padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px)); box-shadow: -4px 0 0 var(--shadow); }
+  .prob-sidebar.open { transform: translateX(0); }
+  .sidebar-fab { display: flex; position: fixed; bottom: 24px; right: 24px; width: 52px; height: 52px; z-index: 150; cursor: pointer; align-items: center; justify-content: center; font-size: 24px; line-height: 1; border: 2px solid var(--border); color: var(--text); background: var(--card); box-shadow: 2px 2px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi); -webkit-tap-highlight-color: transparent; transition: transform 0.1s ease, background 0.1s ease, border-color 0.1s ease; }
+  .sidebar-fab:hover { background: var(--hover); border-color: var(--text2); }
+  .sidebar-fab:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi); }
+  .sidebar-overlay { display: none; position: fixed; inset: 0; background: var(--modal-bg); z-index: 199; }
+  .sidebar-overlay.show { display: block; }
+}
+@media (max-width: 600px) {
+  .container { padding: var(--space-4) var(--space-3); }
+  h1 { font-size: 20px; margin-bottom: var(--space-1); color: var(--accent); font-family: 'Mobile Font', 'Fusion Pixel 12px Monospaced TC', 'Courier New', Courier, Monaco, Consolas, monospace; }
+  .global-stats { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: var(--space-3); }
+  .stat-card { padding: 6px 4px; }
+  .stat-card .value { font-size: 16px; margin-top: 2px; }
+  .stat-card .label { font-size: 12px; }
+  .account-grid { grid-template-columns: 1fr; gap: 8px; }
+  .account-card { padding: 10px; }
+  .account-info h3 { font-size: 14px; }
+  .account-info p { font-size: 12px; }
+  .account-stats { grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0; }
+  .mini-stat { padding: 4px 2px; }
+  .mini-stat .mv { font-size: 13px; }
+  .mini-stat .ml { font-size: 12px; margin-top: 1px; }
+  .timer-hint { font-size: 12px; padding: 4px 8px; }
+  .monthly-stats-section { padding: var(--space-2) var(--space-3); margin-bottom: 6px; }
+  .daily-stats-section { margin-bottom: 6px; }
+  .account-header { margin-bottom: 4px; }
+  .btn-sm:not(.ico) { padding: 5px 10px; font-size: 12px; }
+  .btn-spin { font-size: 12px; padding: 6px 14px; }
+  .btn-spin-row { font-size: 12px; padding: 2px 6px; }
+  .spin-row { margin-bottom: 2px; }
+  .timer-bar { margin-bottom: 4px; gap: 4px; }
+  .account-actions { gap: 6px; }
+  .record-item { font-size: 12px; gap: 5px; padding: 3px var(--space-1); margin-bottom: 3px; }
+  .record-time { min-width: 85px; }
+  .result-tag { font-size: 12px; padding: 2px 4px; }
+  .pco-note { font-size: 12px; }
+  .record-actions .btn { font-size: 12px; padding: 2px 5px; }
+  .record-actions .btn-retro { padding: 4px 7px; font-size: 12px; }
+  .collapsible-header { font-size: 12px; padding: 4px 0; }
+  .toolbar { margin-bottom: 8px; gap: 4px; grid-template-columns: repeat(3, 1fr); }
+  .daily-stats-section { margin-bottom: 8px; }
+  .prob-sidebar { width: 80vw; max-width: 300px; padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px)); font-size: 13px; }
+  .prob-sidebar h3 { font-size: 13px; margin-bottom: 12px; }
+  .prob-item { margin-bottom: 14px; padding-bottom: 10px; }
+  .prob-item .prob-label { font-size: 12px; }
+  .prob-item .prob-value { font-size: 14px; }
+  .prob-item .prob-frac { font-size: 12px; }
+  .sidebar-fab { bottom: 16px; right: 16px; width: 46px; height: 46px; font-size: 20px; }
+  .modal { padding: var(--space-4); width: 94%; max-height: 85vh; overflow-y: auto; }
+  .heatmap-cell { font-size: 11px; min-height: 32px; }
+  .heatmap-cell .pos-count { font-size: 12px; }
+  .rolling-chart-lg { height: 90px; padding: 0 0 14px 0; }
+  .chart-y-axis { width: 20px; }
+  .chart-y-axis span { font-size: 9px; }
+  .advanced-panel { padding: var(--space-3) var(--space-3); margin-bottom: var(--space-3); }
+  .advanced-card { padding: var(--space-2) var(--space-3); min-height: 90px; }
+}
+/* iPad 竖屏 (≤768px)：高級面板改單列，toolbar 改三列 */
+@media (max-width: 768px) {
+  .advanced-grid { grid-template-columns: 1fr; gap: var(--space-2); }
+  .toolbar { grid-template-columns: repeat(3, 1fr); }
+}
+.modal .account-stats { grid-template-columns: repeat(4, 1fr) !important; }
+/* 414px以下：timer-bar展平，與spin按鈕合併為一行 */
+@media (max-width: 414px) {
+  .account-card { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; justify-content: center; }
+  .account-header { order: 1; flex: 0 0 100%; }
+  .account-stats { order: 2; flex: 0 0 100%; }
+  .timer-bar { display: contents !important; }
+  .timer-hint { order: 3; flex: 0 0 100% !important; white-space: nowrap; }
+  .spin-row { order: 4; flex: 0 0 auto; margin: 0; }
+  .timer-actions { order: 5; flex: 0 0 auto; }
+  .daily-stats-section { order: 6; flex: 0 0 100%; }
+  .monthly-stats-section { order: 7; flex: 0 0 100%; }
+  .card-sections { order: 6; flex: 0 0 100%; min-width: 0; }
+  .btn-spin { font-size: 12px; padding: 5px 12px; }
+  .toolbar { grid-template-columns: repeat(2, 1fr); }
+}
+/* ===== List View ===== */
+.search-bar { margin-bottom: 14px; }
+.search-bar input {
+  width: 100%; padding: 10px 14px; border: 2px solid var(--border);
+  background: var(--card); color: var(--text);
+  font-size: 14px; outline: none; transition: border-color .15s;
+}
+.search-bar input:focus { border-color: var(--accent); }
+.search-bar input::placeholder { color: var(--text2); }
+.account-list { display: flex; flex-direction: column; gap: 6px; }
+.account-row {
+    display: grid;
+    grid-template-columns: 28px 1.5fr 2.5fr minmax(0, 0.6fr) 60px 1.5fr auto;
+    align-items: center; gap: 8px;
+    padding: 10px 14px;
+    background: var(--card); border: 2px solid var(--border);
+    box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+    transition: border-color .15s, background .15s;
+    font-size: 13px; cursor: pointer;
+  }
+.account-row:hover { background: var(--hover); }
+.account-row.selected {
+  border-color: var(--accent);
+  background: var(--hover);
+  box-shadow: 2px 2px 0 var(--accent);
+}
+/* 已停用帳戶即使殘留 .selected（例如選中後才被停用）也不顯示選中態，維持淡化 */
+.account-row.disabled.selected {
+  border-color: var(--border);
+  background: var(--card);
+  box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+}
+.account-row .row-index {
+  font-size: 11px; color: var(--text2); font-weight: 600;
+  text-align: center; font-variant-numeric: tabular-nums;
+}
+.account-row .row-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account-row .row-name .nickname { color: var(--text2); font-weight: 400; font-size: 12px; }
+.account-row .row-email { color: var(--text2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-row .row-device { font-size: 12px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: -8px; }
+/* 防止 iOS Safari 自動偵測連結加上底線 */
+.account-row a { text-decoration: none !important; color: inherit !important; border-bottom: none !important; }
+.account-row .row-objekt { text-align: center; font-weight: 400; font-size: 12px; color: var(--text2); font-variant-numeric: tabular-nums; }
+.account-row .row-timer {
+  font-size: 12px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.2;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding-left: 8px;
+}
+.account-row .row-timer .timer-spins { font-weight: 500; flex-shrink: 0; }
+.account-row .row-timer .timer-spins .spin-num.full { background: var(--text); color: var(--bg); }
+.account-row .row-timer .timer-spins .spin-num.has { color: var(--text); border: 1.5px solid var(--text); }
+.account-row .row-timer .timer-spins .spin-num.empty { color: var(--text2-40); border: 1.5px solid transparent; position: relative; }
+.spin-num.empty::after {
+  content: '';
+  position: absolute;
+  top: -1.5px;
+  left: -1.5px;
+  width: 32px;
+  height: 32px;
+  border: 3px dashed var(--text2-40);
+  transform: scale(0.5);
+  transform-origin: top left;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.spin-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; width: 16px; height: 16px; font-size: 10px;
+}
+.account-row .row-timer .timer-countdown { font-size: 11px; opacity: 0.85; width: 100%; }
+.account-row .row-timer .timer-countdown.ready { color: var(--accent); font-weight: 600; }
+.account-row .row-timer .timer-countdown.waiting { color: var(--text2); }
+.account-row .row-timer .timer-countdown.waiting-empty { color: var(--text2); opacity: 0.5; }
+.account-row .row-actions { display: flex; gap: 4px; white-space: nowrap; }
+.account-row .row-actions .btn-danger { display: none; }
+/* Disabled account row */
+.account-row.disabled { opacity: 0.3; }
+.account-row.disabled:hover { opacity: 0.45; }
+.account-row.disabled .row-index,
+.account-row.disabled .row-name,
+.account-row.disabled .row-email,
+.account-row.disabled .row-device,
+.account-row.disabled .row-objekt { text-decoration: line-through; }
+.account-row.disabled .row-device { visibility: hidden; }
+.account-row.disabled .row-timer .timer-countdown { visibility: hidden; }
+.account-row.disabled .row-actions .btn-spin-row,
+.account-row.disabled .row-actions .btn[title="設定倒數計時"],
+.account-row.disabled .row-actions .btn[title="修改可用次數"],
+.account-row.disabled .row-actions .btn-danger { visibility: hidden; }
+.account-card.disabled { opacity: 0.5; }
+.account-card.disabled .spin-row { pointer-events: none; opacity: 0.4; }
+.account-card.disabled .timer-actions { pointer-events: none; opacity: 0.4; }
+.account-card.disabled .timer-bar { opacity: 0.6; }
+.btn-spin-row { padding: 4px 10px; font-size: 12px; background: var(--card); color: var(--text); border: 2px solid var(--border); cursor: pointer; font-weight: 500; line-height: 1.2; box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi); display: inline-flex; align-items: center; justify-content: center; transition: all 0.1s ease; }
+.btn-spin-row:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); box-shadow: 1px 1px 0 var(--shadow), 0 0 8px var(--glow); }
+.btn-spin-row:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow), 0 0 4px var(--glow); }
+.btn-spin-row:disabled { pointer-events: none; opacity: 0.35; }
+/* Sort bar */
+.sort-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; font-size: 12px; }
+.sort-bar .sort-label { color: var(--text2); font-weight: 500; margin-right: 2px; white-space: nowrap; }
+.sort-chip {
+  background: none; border: 2px solid var(--border);
+  padding: 4px 10px; font-size: 12px; color: var(--text2); cursor: pointer;
+  transition: all .15s; white-space: nowrap; font-family: inherit;
+}
+.sort-chip:hover { border-color: var(--accent); color: var(--accent); }
+.sort-chip.active { background: var(--accent); color: var(--bg); border-color: var(--accent); box-shadow: 0 0 6px var(--glow); }
+/* Confirm bar */
+.confirm-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--card); border-top: 2px solid var(--border);
+  box-shadow: 0 -2px 0 var(--shadow);
+  padding: 14px 24px; z-index: 300;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  font-size: 15px; font-weight: 500;
+  animation: slideUp .2s ease;
+}
+.confirm-bar .confirm-hint { color: var(--text2); font-weight: 400; font-size: 13px; }
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+/* Toast */
+.toast-container {
+  position: fixed; top: 20px; right: 20px; z-index: 400;
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--card); border: 2px solid var(--border);
+  padding: 12px 18px;
+  box-shadow: 1px 1px 0 var(--shadow);
+  font-size: 14px; font-weight: 500;
+  max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  animation: toastIn .2s ease, toastOut .3s ease 1.2s forwards;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes toastOut {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateX(40px); }
+}
+/* Typewriter cursor blink */
+@keyframes cursorBlink { 0%,100%{ opacity:1 } 50%{ opacity:0 } }
+#randomResult { position: relative; }
+#randomResult.typing::after { content: '|'; position: absolute; animation: cursorBlink .45s step-end infinite; }
+/* Selected card in card view */
+.account-card.selected { border-color: var(--accent); box-shadow: 2px 2px 0 var(--accent); }
+@media (max-width: 800px) {
+  .account-row { grid-template-columns: 28px 1.5fr 1fr auto; padding: 8px 10px; }
+  .account-row .row-email,
+  .account-row .row-device,
+  .account-row .row-objekt { display: none; }
+  .account-row .row-timer .timer-spins { font-size: 12px; }
+  .account-row .row-timer .timer-countdown { font-size: 12px; }
+}
+@media (min-width: 850px) {
+  .account-row .row-timer { padding-left: 14px; padding-right: 4px; }
+}
+/* 完整桌面/橫屏布局 (>842px)：鎖死末列寬度，讓 fr 欄不受按鈕內容影響。
+   iOS WebKit 把 ▶(U+25B6) 渲染成較寬的彩色 emoji，導致 disabled 行的
+   auto 末列比 active 寬，擠壓中間 fr 欄整體左移。固定末列 + 固定圖示
+   按鈕寬度後，emoji 寬度差被吸收在按鈕內部，兩類行完全對齊。 */
+@media (min-width: 843px) {
+  .account-row {
+    grid-template-columns: 28px 1.5fr 2.5fr minmax(0, 0.6fr) 60px 1.5fr 210px;
+  }
+  .account-row .row-actions { justify-content: flex-end; }
+  .account-row .row-actions .btn-spin-row { flex: 1; }
+  .account-row .row-actions .btn-sm {
+    width: 34px; padding-left: 0; padding-right: 0; flex-shrink: 0;
+    justify-content: center; line-height: 1;
+  }
+  /* 列表模式圖示按鈕統一基準字號及高度，行高不再被 34px 強行撐高 */
+  .account-row .row-actions .ico { font-size: 14px; height: 26px; }
+  /* 列表模式的 { } 在此上下文視覺偏低，單獨上移。基準（詳情彈窗）為 top:1px，
+     此處設 0（相對上移 1px）。想再往上就設更小/更負（如 -1px），想往下就設更大；
+     只影響列表模式，不動詳情彈窗。 */
+  .account-row .row-actions .ico-edit > .ico-g { top: 0; }
+}
+/* 極窄畫面：隱藏輔助按鈕，保留 Spin 主按鈕 */
+@media (max-width: 842px) {
+  .account-row .row-actions .btn[title="停用帳戶"] { display: none; }
+  .account-row.disabled .row-actions .btn[title="修改可用次數"] { display: none; }
+  .account-row.disabled .row-actions .btn-spin-row { display: none; }
+  .account-row .row-actions { width: 186px; }
+  .account-row .row-actions .btn-spin-row,
+  .account-row .row-actions .btn { flex: 1; }
+  .account-row.disabled .row-actions .btn[title="設定倒數計時"] { flex: 2; margin-right: 32px; }
+  .account-row.disabled .row-actions .btn[title="編輯帳戶"] { flex: 1; align-self: stretch; }
+  .account-row.disabled .row-actions .btn[title="啟用帳戶"] { flex: 1; align-self: stretch; height: auto; }
+  /* 控制行高：480-842px 區間多個圖示按鈕可見，其 34px 固定高會強行撐高整行。
+     降低到與 Spin 按鈕自然高度(~26px)一致，行高不再突兀。>842px 桌面布局
+     不受影響保留 34px。 */
+  .account-row .row-actions .ico { height: 26px; }
+}
+@media (max-width: 480px) {
+  .account-row .row-actions .btn { display: none; }
+  .account-row.disabled .row-actions .btn:not(.btn-danger) { display: inline-flex; }
+  .account-row .row-timer { gap: 8px; overflow: hidden; }
+  .account-row .row-timer .timer-spins { font-size: 12px; white-space: nowrap; overflow: visible; }
+  .account-row .row-timer .timer-countdown { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .account-row.disabled .row-timer .timer-countdown,
+  .account-row.disabled .row-actions .btn-spin-row,
+  .account-row.disabled .row-actions .btn[title="設定倒數計時"],
+  .account-row.disabled .row-actions .btn[title="修改可用次數"],
+  .account-row.disabled .row-actions .btn[title="編輯帳戶"] { display: none; }
+  .account-row .row-actions { width: 52px; justify-content: stretch; }
+  .account-row .row-actions .btn-spin-row { flex: 1; align-self: stretch; }
+  .account-row.disabled .row-actions .btn[title="啟用帳戶"] { flex: 1; align-self: stretch; height: auto; }
+}
+/* iOS: strip sticky :hover after tap on touch-only devices.
+   Focus-visible is handled via JS (ev.detail > 0) so iPad +
+   keyboard users retain the Tab-focus ring.
+   NOTE: !important is intentionally omitted so compound state
+   (.active, .selected, etc.) overrides via ordinary cascade. */
+/* Layer 1 — scrub sticky :hover, but ONLY when no pointer device
+   (mouse / trackpad) is connected.  iPad + external mouse has
+   any-hover: hover, so this block is skipped and real hover works. */
+@media (hover: none) and (any-hover: none) {
+  button:hover, .btn:hover, .btn-primary:hover, .btn-outline:hover,
+  .btn-danger:hover, .btn-spin:hover, .btn-spin-row:hover,
+  .sort-chip:hover:not(.active), .dropdown-item:hover,
+  .account-row:hover:not(.selected), .account-card:hover:not(.selected) {
+    background: var(--card);
+    color: var(--text);
+    border-color: var(--border);
+    box-shadow: 1px 1px 0 var(--shadow), inset -1px -1px 0 var(--bevel-lo), inset 1px 1px 0 var(--bevel-hi);
+    transform: none;
+    opacity: inherit;
+  }
+  .btn-danger:hover { color: var(--danger); }
+  .sort-chip:hover:not(.active) { color: var(--text2); }
+  .dropdown-item:hover { background: none; }
+  /* 觸控清除 hover 時，上面的 opacity:inherit 會抹掉停用帳戶的淡化，補回 */
+  .account-row.disabled:hover { opacity: 0.3; }
+  .account-card.disabled:hover { opacity: 0.5; }
+}
+
+/* Layer 2 + Layer 3 — press feedback independent of connected
+   peripherals; only gated by the primary pointer being touch. */
+@media (hover: none) {
+  button:active, .btn:active, .btn-primary:active, .btn-outline:active,
+  .btn-danger:active, .btn-spin:active, .btn-spin-row:active,
+  .sort-chip:active, .dropdown-item:active {
+    background: var(--hover) !important;
+    border-color: var(--text2) !important;
+    opacity: 0.85 !important;
+  }
+
+  .spin-choice-btn.fco:active {
+    background: #f0babc !important;
+    border-color: #d09092 !important;
+  }
+  .spin-choice-btn.sui:active {
+    background: #c0c0c4 !important;
+    border-color: #96969a !important;
+  }
+  .spin-choice-btn.pco:active {
+    background: #b49dc5 !important;
+    border-color: #8b6f9e !important;
+  }
+  .btn-danger:active {
+    background: var(--danger) !important;
+    color: #fff !important;
+    border-color: var(--danger) !important;
+  }
+}
+/* ── Loading Overlay ── */
+.loading-overlay {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: var(--bg);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.loading-overlay.fade-out {
+  opacity: 0; transform: translateY(-12px); pointer-events: none;
+}
+.loading-overlay .loading-title {
+  font-family: 'Mobile Font', 'Fusion Pixel 12px Monospaced TC', 'Courier New', Courier, Monaco, Consolas, monospace;
+  font-size: 36px; letter-spacing: 2px; color: var(--accent); font-weight: normal; text-align: center;
+}
+.loading-overlay .loading-text {
+  margin-top: var(--space-6); font-size: 14px; color: var(--text2); font-weight: 400; text-align: center;
+}
+.loading-overlay .loading-cursor::after {
+  content: '|'; animation: cursorBlink .45s step-end infinite;
+}
+#mainTitle { min-height: 1.5em; }
+#mainTitle .typing-cursor { animation: cursorBlink .45s step-end infinite; }
+@media (max-width: 600px) {
+  .loading-overlay .loading-title { font-size: 20px; }
+}
+</style>
+</head>
+<body>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-title">OBJEKT SPIN TRACKER</div>
+  <div class="loading-text"><span class="loading-cursor">>_ 載入資料中</span></div>
+</div>
+<div class="container">
+  <h1 id="mainTitle"></h1>
+  <div class="global-stats" id="globalStats"></div>
+  <div class="monthly-stats-section" id="monthlySection"></div>
+  <div class="monthly-stats-section daily-stats-section" id="dailySection"></div>
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="showAccountModal()">+ 新增帳戶</button>
+    <div class="dropdown-wrap">
+      <button class="btn btn-outline" onclick="toggleDropdown(this)" aria-haspopup="true" aria-expanded="false">⏏ 匯出</button>
+      <div class="dropdown-menu">
+        <div class="dropdown-item" onclick="exportData()">{} 匯出 JSON 備份</div>
+        <div class="dropdown-item" onclick="exportCSV()">[] 匯出 CSV 表格</div>
+      </div>
+    </div>
+    <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">↵ 匯入還原</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    <button class="btn btn-outline" id="viewToggle" onclick="toggleView()">☰ 列表模式</button>
+    <button class="btn btn-outline" id="advToggle" onclick="toggleAdvanced()">◳ 量化看板</button>
+    <button class="btn btn-outline" id="themeBtn" onclick="toggleTheme()">● 深色模式</button>
+  </div>
+  <div id="advancedPanel" class="advanced-panel" style="display:none"></div>
+  <div class="search-bar" id="searchContainer">
+    <input type="text" id="searchInput" placeholder=">_ 搜尋帳戶 ID、代號、信箱、裝置...">
+  </div>
+  <div class="sort-bar" id="sortBar"></div>
+  <div id="accountList" class="account-grid"></div>
+  <div id="modalRoot"></div>
+  <div id="confirmBar" class="confirm-bar" style="display:none"></div>
+  <div id="toastContainer" class="toast-container"></div>
+</div>
+<div class="prob-sidebar" id="probSidebar"></div>
+<button class="sidebar-fab" id="sidebarFab" onclick="toggleSidebar()" aria-label="開啟量化看板">◳</button>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+<script>
+const THEME_KEY = 'nft_spin_theme';
+
+let data = { accounts: [], records: [] };
+// View & keyboard state
+let viewMode = localStorage.getItem('st_view') || 'list';
+let selectedAccountId = null;
+let searchQuery = '';
+let pendingSpin = null;
+// Sort state — 默认按代號升序
+let sortField = 'nickname';
+let sortAsc = true;
+
+
+async function load() {
+  try {
+    const res = await fetch('/api/data', { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error('伺服器回應異常');
+    data = await res.json();
+    if (!data.accounts) data.accounts = [];
+    if (!data.records) data.records = [];
+  } catch(e) {
+    const overlayText = document.querySelector('.loading-text');
+    if (overlayText) {
+      overlayText.innerHTML = '<div style="color:var(--danger);margin-bottom:16px">>_ 載入失敗：連線逾時或網路異常</div>'
+        + '<button class="btn btn-retro" onclick="location.reload()" style="font-size:14px;padding:6px 16px">[ 重新連線 ]</button>';
+    }
+    throw e;
+  }
+}
+
+// API 錯誤訊息英轉繁
+const API_ERROR_MAP = {
+  'Invalid format: accounts and records arrays required': '格式錯誤：需要 accounts 和 records 陣列',
+  'id, email, and accountId are required': 'id、email、accountId 為必填項',
+  'id, accountId, time, and result are required': 'id、accountId、time、result 為必填項',
+  'Not found': '找不到請求的資源',
+  'Invalid JSON': '請求格式錯誤，請檢查檔案是否為有效 JSON',
+  'id is required and must be <= 200 chars': 'ID 為必填項且不得超過 200 字元',
+  'id contains invalid characters': 'ID 包含不允許的特殊字元',
+  'Request body too large': '請求資料過大，請縮小備份檔案',
+  'Rate limit exceeded': '請求太頻繁，請稍後再試',
+  'Internal server error': '伺服器內部錯誤，請稍後重試或檢查日誌',
+  'Account already exists': '帳戶 ID 已存在',
+  'Record already exists': '記錄 ID 已存在',
+  'accountId does not reference an existing account': '帳戶不存在，無法新增記錄',
+  'Invalid account data': '帳戶資料格式無效',
+  'Invalid record data': '記錄資料格式無效',
+  'objektCount must be a non-negative integer': 'Objekt 數量必須為非負整數',
+  'spinCount must be a non-negative integer': '可用次數必須為非負整數',
+  'timerEnd must be a valid date': '倒數計時截止時間無效',
+  'timerDuration must be a non-negative integer': '倒數計時時長無效',
+  'disabled must be a boolean': '停用狀態格式無效',
+  'accountId contains invalid characters': '帳戶 ID 包含不允許的字元',
+  'time must be a valid date': '時間格式無效',
+  'result must be one of FCO, 碎, PCO': '結果類型無效',
+  'hasPCO must be a boolean': 'PCO 標記格式無效',
+  'pcoPosition must be an integer between 1 and 16': 'PCO 位置必須為 1-16 的整數',
+  'Too many items in import payload': '匯入資料量過大',
+  'Import failed; previous data restored': '匯入失敗，已還原原有資料',
+  'Content-Length header required': '請求格式無效（缺少內容長度）',
+};
+function apiErrorZh(msg) { return API_ERROR_MAP[msg] || '操作失敗'; }
+
+async function save(payload = data) {
+  // Full data sync — only used for backup import (importData)
+  try {
+    const res = await fetch('/api/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) { try { const err = await res.json(); showToast('[!] ' + apiErrorZh(err.error)); } catch(_) { showToast('[!] 操作失敗'); } return false; }
+    return true;
+  } catch(e) {
+    console.error('save failed', e);
+    showToast('[!] 網路異常');
+    return false;
+  }
+}
+
+async function syncAccount(a) {
+  try {
+    const body = { email: a.email || '', accountId: a.accountId || '', nickname: a.nickname || '', objektCount: a.objektCount || 0, device: a.device || '', spinCount: a.spinCount || 0, timerEnd: a.timerEnd || null, timerDuration: a.timerDuration || null, disabled: a.disabled ? true : false };
+    const res = await fetch('/api/accounts/' + encodeURIComponent(a.id), {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    if (!res.ok) { try { const err = await res.json(); showToast('[!] ' + apiErrorZh(err.error)); } catch(_) { showToast('[!] 操作失敗'); } }
+  } catch(e) { console.error('syncAccount failed', e); showToast('[!] 網路異常'); }
+}
+
+async function createAccount(a) {
+  try {
+    const res = await fetch('/api/accounts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a)
+    });
+    if (!res.ok) { try { const err = await res.json(); showToast('[!] ' + apiErrorZh(err.error)); } catch(_) { showToast('[!] 操作失敗'); } }
+  } catch(e) { console.error('createAccount failed', e); showToast('[!] 網路異常'); }
+}
+
+async function syncRecord(r) {
+  try {
+    const body = { time: r.time, result: r.result, hasPCO: !!r.hasPCO, pcoPosition: r.pcoPosition || null };
+    const res = await fetch('/api/records/' + encodeURIComponent(r.id), {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    if (!res.ok) { try { const err = await res.json(); showToast('[!] ' + apiErrorZh(err.error)); } catch(_) { showToast('[!] 操作失敗'); } }
+  } catch(e) { console.error('syncRecord failed', e); showToast('[!] 網路異常'); }
+}
+
+async function createRecord(r) {
+  try {
+    const res = await fetch('/api/records', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r)
+    });
+    if (!res.ok) { try { const err = await res.json(); showToast('[!] ' + apiErrorZh(err.error)); } catch(_) { showToast('[!] 操作失敗'); } }
+  } catch(e) { console.error('createRecord failed', e); showToast('[!] 網路異常'); }
+}
+
+async function delAccount(id) {
+  try {
+    const res = await fetch('/api/accounts/' + encodeURIComponent(id), { method: 'DELETE' });
+    if (!res.ok) { try { const err = await res.json(); showToast('[!] ' + apiErrorZh(err.error)); } catch(_) { showToast('[!] 操作失敗'); } }
+  } catch(e) { console.error('delAccount failed', e); showToast('[!] 網路異常'); }
+}
+
+async function delRecord(id) {
+  try {
+    const res = await fetch('/api/records/' + encodeURIComponent(id), { method: 'DELETE' });
+    if (!res.ok) { try { const err = await res.json(); showToast('[!] ' + apiErrorZh(err.error)); } catch(_) { showToast('[!] 操作失敗'); } }
+  } catch(e) { console.error('delRecord failed', e); showToast('[!] 網路異常'); }
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function fmtTime(d) {
+  const dt = new Date(d);
+  const pad = n => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
+}
+
+function toLocalDatetime(d) {
+  const dt = new Date(d);
+  const pad = n => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
+}
+
+function getAccountRecords(accountId) {
+  return data.records
+    .filter(r => r.accountId === accountId)
+    .sort((a, b) => new Date(b.time) - new Date(a.time));
+}
+
+function countResults(records) {
+  const c = { total: records.length, FCO: 0, '碎': 0, PCO: 0, hasPCO: 0 };
+  records.forEach(r => {
+    if (c[r.result] !== undefined) c[r.result]++;
+    if (r.hasPCO) c.hasPCO++;
+  });
+  return c;
+}
+
+function getMonthlyStats(records) {
+  const months = {};
+  records.forEach(r => {
+    const d = new Date(r.time);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if (!months[key]) months[key] = [];
+    months[key].push(r);
+  });
+  return Object.keys(months).sort().reverse().map(k => ({ month: k, ...countResults(months[k]) }));
+}
+
+function getDailyStats(records) {
+  const days = {};
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  records.forEach(r => {
+    const d = new Date(r.time);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (key === todayKey) {
+      if (!days[key]) days[key] = [];
+      days[key].push(r);
+    }
+  });
+  if (!days[todayKey]) return null;
+  return { date: todayKey, ...countResults(days[todayKey]) };
+}
+
+function getTimerText(accountId) {
+  const acc = data.accounts.find(a => a.id === accountId);
+  if (!acc) return { text: '', cls: '', spinsText: '', countdownText: '', spinCls: '' };
+  const spins = Number(acc.spinCount) || 0;
+  const spinCls = spins >= 3 ? 'full' : spins > 0 ? 'has' : 'empty';
+  const spinsText = `<span class="spin-num ${spinCls}">${spins}</span>`;
+  if (!acc.timerEnd) {
+    if (spins >= 3) return { text: `可用 ${spins} 次 · Full`, cls: 'ready', spinsText, countdownText: 'Full', spinCls };
+    if (spins > 0) return { text: `可用 ${spins} 次 · 未設定倒數計時`, cls: 'ready', spinsText, countdownText: '未設定倒數計時', spinCls };
+    return { text: '未設定倒數計時', cls: '', spinsText, countdownText: '未設定倒數計時', spinCls };
+  }
+  const diff = new Date(acc.timerEnd).getTime() - Date.now();
+  const spinText = spins > 0 ? `可用 ${spins} 次 · ` : '';
+  if (diff <= 0) return { text: `${spinText}倒數計時已到`, cls: 'ready', spinsText, countdownText: '倒數計時已到', spinCls };
+  const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+  const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+  const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+  const countdownText = `${h}:${m}:${s}`;
+  const waitCls = spins > 0 ? 'waiting' : 'waiting-empty';
+  return { text: `${spinText}${countdownText}`, cls: waitCls, spinsText, countdownText, spinCls };
+}
+
+function tickTimers() {
+  try {
+    let changed = false; const changedIds = [];
+    const DEFAULT_DURATION = 86400000;
+    data.accounts.forEach(acc => {
+      if (acc.disabled) return;
+      if (!acc.timerEnd || (acc.spinCount || 0) >= 3) return;
+      while (acc.timerEnd && (acc.spinCount || 0) < 3 && Date.now() >= new Date(acc.timerEnd).getTime()) {
+        acc.spinCount = Math.min(3, (acc.spinCount || 0) + 1);
+        if (acc.spinCount >= 3) {
+          acc.timerEnd = null;
+        } else {
+          acc.timerEnd = new Date(new Date(acc.timerEnd).getTime() + DEFAULT_DURATION).toISOString();
+        }
+        changed = true; changedIds.push(acc.id);
+      }
+    });
+    if (changed) { const unique = [...new Set(changedIds)]; (async () => { for (const id of unique) { const a = data.accounts.find(x => x.id === id); if (a) { try { await syncAccount(a); } catch (e) { console.error('syncAccount threw for', id, e); } } } })().catch(e => console.error('tickSync failed:', e)); }
+    data.accounts.forEach(acc => {
+    const timer = getTimerText(acc.id);
+    // Card mode
+    const cardEl = document.querySelector(`#card-${acc.id} .timer-hint`);
+    if (cardEl) {
+      cardEl.textContent = timer.text;
+      cardEl.className = 'timer-hint ' + timer.cls;
+    }
+    // List mode
+    const rowEl = document.querySelector(`[data-id="${acc.id}"] .row-timer`);
+    if (rowEl) {
+      const spinsEl = rowEl.querySelector('.timer-spins');
+      const countdownEl = rowEl.querySelector('.timer-countdown');
+      if (spinsEl && countdownEl) {
+        spinsEl.innerHTML = timer.spinsText;
+        countdownEl.className = 'timer-countdown ' + timer.cls;
+        countdownEl.textContent = timer.countdownText;
+      } else {
+        rowEl.innerHTML = `<div class="timer-spins">${timer.spinsText}</div><div class="timer-countdown ${timer.cls}">${timer.countdownText}</div>`;
+      }
+    }
+  });
+  } catch (e) { console.error('tickTimers error:', e); }
+}
+
+function startTimer(accountId) {
+  const acc = data.accounts.find(a => a.id === accountId);
+  if (!acc) return;
+  if ((acc.spinCount || 0) >= 3) { alert('可用次數已滿 (3)，無需倒數計時'); return; }
+  document.getElementById('modalRoot').innerHTML = `
+  <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h2>設定倒數計時</h2>
+      <div style="display:flex;gap:8px;align-items:flex-end">
+        <div style="flex:1"><label>時</label><input id="t-h" type="number" min="0" max="23" value="23" style="text-align:center"></div>
+        <div style="flex:1"><label>分</label><input id="t-m" type="number" min="0" max="59" value="59" style="text-align:center"></div>
+        <div style="flex:1"><label>秒</label><input id="t-s" type="number" min="0" max="59" value="59" style="text-align:center"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" onclick="saveTimer('${accountId}')">開始</button>
+      </div>
+    </div>
+  </div>`;
+  ['t-h','t-m','t-s'].forEach(function(id) {
+    setupWheelStep(document.getElementById(id), true, false);
+  });
+}
+
+function saveTimer(accountId) {
+  const h = parseInt(document.getElementById('t-h').value) || 0;
+  const m = parseInt(document.getElementById('t-m').value) || 0;
+  const s = parseInt(document.getElementById('t-s').value) || 0;
+  const duration = (h * 3600 + m * 60 + s) * 1000;
+  if (duration <= 0) { alert('請輸入有效的倒數計時時長'); return; }
+  const acc = data.accounts.find(a => a.id === accountId);
+  if (!acc) return;
+  acc.timerDuration = duration;
+  acc.timerEnd = new Date(Date.now() + duration).toISOString();
+  syncAccount(acc); closeModal(); render();
+}
+
+function resetSpinCount(accountId) {
+  if (!confirm('確定清零可用次數？')) return;
+  const acc = data.accounts.find(a => a.id === accountId);
+  if (!acc) return;
+  acc.spinCount = 0;
+  syncAccount(acc); render();
+}
+
+/* 滾輪微調：以「一次滾動手勢」為單位，每個手勢只步進 1。
+   Chrome 快速滾動一次會連續噴發多個 wheel 事件（間隔 10-30ms）。
+   merge=true（小範圍控件：可用次數 0-3、Objekt 數量 ≥0）：
+     以「一次滾動手勢」為單位，每個手勢只步進 1——冷却窗口合併同一
+     手勢的連續事件（只讓第一個事件生效），手勢結束（間隔拉長）後
+     才允許下一次變動；慢速刻意逐格滾動則每格各算一次。
+   merge=false（大範圍控件：倒數計時 0-23/0-59/0-59）：
+     每個 wheel 事件都步進 1，快速滾動可快速選值，不合并手勢。
+   wrap=true 時越界循環，否則 clamp 於 min/max。 */
+var WHEEL_COOLDOWN_MS = 180;
+function setupWheelStep(el, wrap, merge) {
+  if (!el) return;
+  var lastChangeAt = 0;
+  el.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    var now = Date.now();
+    if (merge && now - lastChangeAt < WHEEL_COOLDOWN_MS) return;
+    lastChangeAt = now;
+    var val = parseInt(this.value, 10);
+    if (isNaN(val)) val = 0;
+    var min = this.min !== '' ? parseInt(this.min, 10) : -Infinity;
+    var max = this.max !== '' ? parseInt(this.max, 10) : Infinity;
+    if (e.deltaY < 0) { val = wrap && val >= max ? min : Math.min(max, val + 1); }
+    else { val = wrap && val <= min ? max : Math.max(min, val - 1); }
+    this.value = val;
+  }, { passive: false });
+}
+
+function editSpinCount(accountId) {
+  const acc = data.accounts.find(a => a.id === accountId);
+  if (!acc) return;
+  const currentCount = acc.spinCount || 0;
+  document.getElementById('modalRoot').innerHTML = `
+  <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h2>修改可用次數</h2>
+      <label>可 Spin 次數 (最大 3)</label>
+      <input id="spin-count-input" type="number" min="0" max="3" value="${currentCount}" style="text-align:center">
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" onclick="saveSpinCount('${accountId}')">儲存</button>
+      </div>
+    </div>
+  </div>`;
+  setupWheelStep(document.getElementById('spin-count-input'), false, true);
+}
+
+function saveSpinCount(accountId) {
+  const count = parseInt(document.getElementById('spin-count-input').value);
+  if (isNaN(count) || count < 0 || count > 3) { alert('請輸入有效的次數 (0-3)'); return; }
+  const acc = data.accounts.find(a => a.id === accountId);
+  if (!acc) return;
+  acc.spinCount = count;
+  // 如果次數達到3，停止倒數計時
+  if (count >= 3) {
+    acc.timerEnd = null;
+  }
+  syncAccount(acc); closeModal(); render();
+}
+
+function wilsonScore(hits, n, z) {
+  if (n === 0) return { low: 0, high: 0, center: 0 };
+  const p = hits / n;
+  const z2 = z * z;
+  const denom = 1 + z2 / n;
+  const center = (p + z2 / (2 * n)) / denom;
+  const margin = z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n) / denom;
+  return { low: center - margin, high: center + margin, center };
+}
+
+// ── Rolling Win Rate (sliding window, max 50 bars for display) ────
+function computeRollingWinRate(records, window) {
+  var sorted = records.slice().sort(function(a, b) { return new Date(a.time) - new Date(b.time); });
+  function fmtDate(s) { var d = new Date(s); return (d.getMonth()+1) + '/' + d.getDate(); }
+  if (sorted.length <= window) {
+    var wins = 0;
+    sorted.forEach(function(r) { if (r.result !== '碎') wins++; });
+    var first = sorted[0];
+    return [{ rate: sorted.length > 0 ? wins / sorted.length : 0, n: sorted.length, label: fmtDate(first ? first.time : '') }];
+  }
+
+  var result = [];
+  var w = Math.max(20, Math.min(window, sorted.length));
+  var step = Math.max(1, Math.floor((sorted.length - w) / 48));
+  var starts = [];
+  for (var pos = 0; pos + w <= sorted.length; pos += step) starts.push(pos);
+  // Always include the final window, without duplicating it when the loop already reached it.
+  if (starts[starts.length - 1] !== sorted.length - w) starts.push(sorted.length - w);
+  starts.forEach(function(start) {
+    var winCount = 0;
+    for (var i = start; i < start + w; i++) { if (sorted[i].result !== '碎') winCount++; }
+    result.push({ rate: winCount / w, n: w, label: fmtDate(sorted[start].time) });
+  });
+  return result;
+}
+
+const ROLLING_REFERENCE_RATE = 0.9069;
+const ROLLING_EWMA_SPAN = 5;
+const ROLLING_TREND_MIN_DELTA = 0.005;
+const ROLLING_TREND_DEADZONE = 0.5;
+
+function getRollingTrendSignals(series) {
+  if (series.length === 0) return [];
+  var alpha = 2 / (ROLLING_EWMA_SPAN + 1);
+  var smoothed = [];
+  for (var i = 0; i < series.length; i++) {
+    smoothed[i] = i === 0 ? series[i].rate : alpha * series[i].rate + (1 - alpha) * smoothed[i - 1];
+  }
+
+  var slopes = smoothed.slice(1).map(function(value, index) { return value - smoothed[index]; });
+  var sortedSlopes = slopes.slice().sort(function(a, b) { return a - b; });
+  var mid = Math.floor(sortedSlopes.length / 2);
+  var median = sortedSlopes.length === 0 ? 0 : sortedSlopes.length % 2 ? sortedSlopes[mid] : (sortedSlopes[mid - 1] + sortedSlopes[mid]) / 2;
+  var deviations = slopes.map(function(value) { return Math.abs(value - median); }).sort(function(a, b) { return a - b; });
+  var devMid = Math.floor(deviations.length / 2);
+  var mad = deviations.length === 0 ? 0 : deviations.length % 2 ? deviations[devMid] : (deviations[devMid - 1] + deviations[devMid]) / 2;
+  var robustScale = 1.4826 * mad;
+  var deadzone = Math.max(ROLLING_TREND_MIN_DELTA, robustScale * ROLLING_TREND_DEADZONE);
+
+  return series.map(function(_, index) {
+    var delta = index === 0 ? 0 : slopes[index - 1];
+    var signal = delta > deadzone ? 'up' : delta < -deadzone ? 'down' : 'flat';
+    return { delta: delta, signal: signal, deadzone: deadzone };
+  });
+}
+
+function renderProbSidebar(c) {
+  const el = document.getElementById('probSidebar');
+  if (c.total === 0) {
+    el.innerHTML = '<h3>▞ 機率統計</h3><div style="font-size:13px;color:var(--text2)">暫無資料</div>';
+    return;
+  }
+  const total = c.total;
+  const suiCount = c['碎'];
+  const pcoAppear = c.hasPCO;
+
+  const suiPct = (suiCount / total * 100).toFixed(2);
+  const suiFrac = suiCount === 0 ? '0' : `1/${(total / suiCount).toFixed(1)}`;
+
+  const pcoPct = (pcoAppear / total * 100).toFixed(2);
+  const pcoFrac = pcoAppear === 0 ? '0' : `1/${(total / pcoAppear).toFixed(1)}`;
+
+  const pcoWinRaw = pcoAppear / total / 16;
+  const pcoWinPct = (pcoWinRaw * 100).toFixed(2);
+  const pcoWinN = total * 16;
+  const pcoWinHits = pcoAppear;
+  const wilson = wilsonScore(pcoWinHits, pcoWinN, 1.96);
+  const pcoWinLow = Math.max(0, wilson.low);
+  const pcoWinHigh = Math.min(1, wilson.high);
+  const pcoWinCI = pcoAppear === 0 ? '' : ` (95% CI: 1/${(1 / pcoWinLow).toFixed(1)} ~ 1/${(1 / pcoWinHigh).toFixed(1)})`;
+  const pcoWinFrac = pcoAppear === 0 ? '0' : `1/${((total * 16) / pcoAppear).toFixed(1)}${pcoWinCI}`;
+
+  el.innerHTML = `
+    <h3>▞ 機率統計</h3>
+    <div class="prob-item">
+      <div class="prob-label">碎</div>
+      <div class="prob-value">${suiPct}%</div>
+      <div class="prob-frac">${suiFrac}</div>
+    </div>
+    <div class="prob-item">
+      <div class="prob-label">出現 PCO</div>
+      <div class="prob-value">${pcoPct}%</div>
+      <div class="prob-frac">${pcoFrac}</div>
+    </div>
+    <div class="prob-item">
+      <div class="prob-label">抽中 PCO</div>
+      <div class="prob-value">${pcoWinPct}%</div>
+      <div class="prob-frac">${pcoWinFrac}</div>
+    </div>
+    <div style="margin-top:12px;font-size:12px;color:var(--text2);opacity:0.5;line-height:1.6;">Atom02： First 87.5% / Special 3.13% / Premier 0.06% / Fail 9.31%<br>Binary02 : First 90.63% / Premier 0.06% / Fail 9.31%<br>Cream02：First 90.63% / Premier 0.06% / Fail 9.31%</div>
+  `;
+  renderPcoLog();
+}
+
+function getPcoRecords() {
+  return data.records
+    .filter(r => r.hasPCO)
+    .sort((a, b) => new Date(b.time) - new Date(a.time));
+}
+
+function renderPcoLog() {
+  const el = document.getElementById('probSidebar');
+  let container = document.getElementById('pcoLogSection');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'pcoLogSection';
+    el.appendChild(container);
+  }
+  const pcoRecs = getPcoRecords();
+  if (pcoRecs.length === 0) {
+    container.innerHTML = `
+      <div style="margin-top:18px;border-top:1px dashed var(--border);padding-top:14px;">
+        <div style="font-size:14px;font-weight:600;color:var(--text2);margin-bottom:10px">█ PCO 位置</div>
+        <div style="font-size:13px;color:var(--text2)">暫無記錄</div>
+      </div>`;
+  } else {
+  const totalPages = Math.max(1, Math.ceil(pcoRecs.length / PCO_LOG_PAGE_SIZE));
+  if (_pcoLogPage > totalPages) _pcoLogPage = totalPages;
+  const pageRecs = pcoRecs.slice((_pcoLogPage - 1) * PCO_LOG_PAGE_SIZE, _pcoLogPage * PCO_LOG_PAGE_SIZE);
+  var n = pcoRecs.length > PCO_LOG_PAGE_SIZE ? PCO_LOG_PAGE_SIZE : pageRecs.length;
+  var rows = '';
+  for (var i = 0; i < n; i++) {
+    var r = pageRecs[i];
+    if (!r) {
+      rows += '<div style="padding:6px 0;visibility:hidden"><div style="display:flex;align-items:center;gap:6px;font-size:12px"><div style="flex:1"><div>&nbsp;</div><div style="font-size:12px">&nbsp;</div></div><div style="font-size:12px">&nbsp;</div><span style="padding:2px 5px">&nbsp;</span></div></div>';
+    } else {
+    var isLast = i === pageRecs.length - 1;
+    var borderStyle = isLast ? '' : 'border-bottom:1px dotted var(--border);';
+    var acc = data.accounts.find(function(a) { return a.id === r.accountId; });
+    var accName = acc ? esc(acc.accountId) + '<span style="color:var(--text2);font-weight:400;opacity:0.6"> · ' + esc(getEmailDomain(acc.email)) + '</span>' : '未知';
+    var safePos = safePcoPosition(r);
+    var posText = safePos ? String(safePos) : '未設定';
+    var posClass = safePos ? 'color:var(--text)' : 'color:var(--text2);opacity:0.6';
+    rows += '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;' + borderStyle + 'font-size:12px;"><div style="flex:1;min-width:0;"><div style="color:var(--text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + accName + '</div><div style="color:var(--text2);font-size:12px">' + fmtTime(r.time) + '</div></div><div style="font-size:12px;' + posClass + ';white-space:nowrap">' + posText + '</div><button class="btn-retro btn-sm" style="padding:2px 5px;font-size:11px;color:var(--text2)" onclick="editPcoPosition(\'' + r.id + '\')" title="[#] → [1-16]">#</button></div>';
+    }
+  }
+  const pagination = pcoRecs.length > PCO_LOG_PAGE_SIZE ? `
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:12px">
+      <button class="btn-retro btn-sm" style="padding:3px 8px;font-size:12px;min-width:24px" onclick="changePcoLogPage(-1)">‹</button>
+      <span style="color:var(--text2)">${_pcoLogPage} / ${totalPages}</span>
+      <button class="btn-retro btn-sm" style="padding:3px 8px;font-size:12px;min-width:24px" onclick="changePcoLogPage(1)">›</button>
+    </div>` : '';
+  container.innerHTML = `
+    <div style="margin-top:18px;border-top:1px dashed var(--border);padding-top:14px;">
+      <div style="font-size:14px;font-weight:600;color:var(--text2);margin-bottom:10px">█ PCO 位置</div>
+      ${rows}
+      ${pagination}
+    </div>`;
+  }
+  renderRandomSection();
+}
+
+function renderRandomSection() {
+  const el = document.getElementById('probSidebar');
+  let container = document.getElementById('randomSection');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'randomSection';
+    el.appendChild(container);
+  }
+  container.innerHTML = `
+    <div style="margin-top:18px;border-top:1px dashed var(--border);padding-top:14px;">
+      <div style="font-size:14px;font-weight:600;color:var(--text2)">[▌] 隨機選號</div>
+      <div id="randomResult" style="font-size:28px;font-weight:600;color:var(--text);text-align:center;margin:10px 0;min-height:36px;line-height:36px;overflow:hidden;">-</div>
+       <button class="btn-retro btn-sm" style="width:100%" onclick="generateRandom()">產生隨機數字</button>
+    </div>
+  `;
+  const rEl = document.getElementById('randomResult');
+  if (rEl && !_randomInited) generateRandom();
+}
+
+function safePcoPosition(record) {
+  const pos = parseInt(record.pcoPosition, 10);
+  if (isNaN(pos) || pos < 1 || pos > 16) return null;
+  return pos;
+}
+
+function changePcoLogPage(delta) {
+  const pcoRecs = getPcoRecords();
+  const totalPages = Math.max(1, Math.ceil(pcoRecs.length / PCO_LOG_PAGE_SIZE));
+  _pcoLogPage += delta;
+  if (_pcoLogPage < 1) _pcoLogPage = totalPages;
+  else if (_pcoLogPage > totalPages) _pcoLogPage = 1;
+  renderPcoLog();
+}
+
+function editPcoPosition(recId) {
+  const r = data.records.find(x => x.id === recId);
+  if (!r) return;
+  const currentPos = r.pcoPosition || '';
+  var posOptions = '';
+  for (var pi = 1; pi <= 16; pi++) {
+    posOptions += '<div class="custom-select-option" data-value="' + pi + '" onclick="selectCs(\'pco-pos-input\',\'' + pi + '\')">' + pi + '</div>';
+  }
+  document.getElementById('modalRoot').innerHTML = `
+  <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h2>設定 PCO 位置</h2>
+      <label>選擇位置 (1-16)</label>
+      <div class="custom-select" id="pco-pos-input" style="width:100%">
+        <button type="button" class="custom-select-trigger" style="padding:10px 14px;font-size:15px" onclick="toggleCs('pco-pos-input')">
+          <span>${currentPos||'未設定'}</span><span class="custom-select-arrow">▼</span>
+        </button>
+        <div class="custom-select-dropdown">
+          <div class="custom-select-option" data-value="" onclick="selectCs('pco-pos-input','')">未設定</div>
+          ${posOptions}
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" onclick="savePcoPosition('${recId}')">儲存</button>
+      </div>
+    </div>
+  </div>`;
+  selectCs('pco-pos-input', currentPos || '');
+}
+
+function savePcoPosition(recId) {
+  const r = data.records.find(x => x.id === recId);
+  if (!r) return;
+  const val = document.getElementById('pco-pos-input')._value;
+  if (val) {
+    r.pcoPosition = parseInt(val);
+  } else {
+    delete r.pcoPosition;
+  }
+  syncRecord(r); closeModal(); renderPcoLog();
+}
+
+function renderGlobalStats() {
+  const c = countResults(data.records);
+  const pcoHint = c.hasPCO > 0 ? `<span class="pco-hint-frac"> / ${c.hasPCO}</span>` : '';
+  document.getElementById('globalStats').innerHTML = `
+    <div class="stat-card"><div class="label">總 Spin</div><div class="value">${c.total}</div></div>
+    <div class="stat-card fco"><div class="label">總 FCO</div><div class="value">${c.FCO}</div></div>
+    <div class="stat-card sui"><div class="label">總 碎</div><div class="value">${c['碎']}</div></div>
+    <div class="stat-card pco"><div class="label">總 PCO</div><div class="value">${c.PCO}${pcoHint}</div></div>
+  `;
+  renderProbSidebar(c);
+  renderMonthlyStats();
+  renderDailyStats();
+}
+
+function renderMonthlyStats() {
+  const ms = getMonthlyStats(data.records);
+  const sec = document.getElementById('monthlySection');
+  if (ms.length === 0) { sec.style.display = 'none'; return; }
+  sec.style.display = '';
+  const rows = statsRowsHTML(ms);
+  sec.innerHTML = `
+    <div class="collapsible-header" onclick="toggleCollapsible(this)">
+      <span class="arrow">▶</span> 月度統計
+    </div>
+    <div class="collapsible-body">
+      <table class="monthly-table">
+        <thead><tr><th>月份</th><th>Spin</th><th>FCO</th><th>碎</th><th>PCO</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function toggleCollapsible(header) {
+  const arrow = header.querySelector('.arrow');
+  const body = header.nextElementSibling;
+  const open = body.classList.toggle('open');
+  if (arrow) arrow.classList.toggle('open', open);
+}
+
+function renderDailyStats() {
+  const sec = document.getElementById('dailySection');
+  const ds = getDailyStats(data.records);
+  if (!ds) { sec.style.display = 'none'; return; }
+  sec.style.display = '';
+  sec.innerHTML = `
+    <div class="collapsible-header" onclick="toggleCollapsible(this)">
+      ☑ 今日Spin (${ds.date})
+    </div>
+    <div class="collapsible-body">
+      <table class="monthly-table">
+        <thead><tr><th>日期</th><th>Spin</th><th>FCO</th><th>碎</th><th>PCO</th></tr></thead>
+        <tbody>${statsRowsHTML([ds])}</tbody>
+      </table>
+    </div>`;
+}
+
+const PAGE_SIZE = 10;
+const historyPages = {};
+
+/* 共用模板：月度/今日統計列（items 的日期欄取 m.month 或 m.date）
+   與分頁按鈕（handlerFn 為「changePage('id',」或「changePageDetail('id',」前綴）。 */
+function statsRowsHTML(items) {
+  return items.map(m => {
+    const pcoHint = m.hasPCO > 0 ? `<span class="pco-hint-frac"> / ${m.hasPCO}</span>` : '';
+    const dateCell = m.month || m.date;
+    return `<tr><td>${dateCell}</td><td>${m.total}</td><td style="color:var(--fco)">${m.FCO}</td><td style="color:var(--sui)">${m['碎']}</td><td style="color:var(--pco)">${m.PCO}${pcoHint}</td></tr>`;
+  }).join('');
+}
+
+function paginationHTML(page, totalPages, handlerFn) {
+  const call = d => `${handlerFn}${d})`;
+  return `<button class="btn-retro btn-sm" onclick="${call(-1)}">‹</button>
+      <span class="page-info">${page} / ${totalPages}</span>
+      <button class="btn-retro btn-sm" onclick="${call(1)}">›</button>`;
+}
+
+function renderRecordPage(recs, page) {
+  const pageRecs = recs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  let html = pageRecs.map(function(r) { return renderRecord(r); }).join('');
+  if (recs.length > PAGE_SIZE && pageRecs.length < PAGE_SIZE) {
+    var pad = PAGE_SIZE - pageRecs.length;
+    for (var i = 0; i < pad; i++) {
+      html += '<div class="record-item" style="visibility:hidden"><span class="record-time">&nbsp;</span><span class="result-tag">&nbsp;</span></div>';
+    }
+  }
+  return html;
+}
+
+function renderAccountCards() {
+  const el = document.getElementById('accountList');
+  el.className = 'account-grid';
+  if (data.accounts.length === 0) {
+    el.innerHTML = '<div class="empty-hint">還沒有帳戶，點擊上方「+ 新增帳戶」開始</div>';
+    return;
+  }
+  renderSortBar();
+  const visible = getVisibleAccounts();
+  if (visible.length === 0) {
+    el.innerHTML = '<div class="empty-hint">沒有找到相符的帳戶</div>';
+    return;
+  }
+  const sorted = sortAccounts(visible);
+  if (selectedAccountId && !sorted.some(a => a.id === selectedAccountId)) {
+    selectedAccountId = null;
+  }
+  el.innerHTML = sorted.map(acc => {
+    const recs = getAccountRecords(acc.id);
+    const c = countResults(recs);
+    const timer = getTimerText(acc.id);
+    const nickname = acc.nickname ? ` (${esc(acc.nickname)})` : '';
+    const ms = getMonthlyStats(recs);
+    let monthlyHtml = '';
+    if (ms.length > 0) {
+      const mrows = statsRowsHTML(ms);
+      monthlyHtml = `
+        <div class="collapsible-header" onclick="toggleCollapsible(this)">
+          <span class="arrow">▶</span> 月度統計
+        </div>
+        <div class="collapsible-body">
+          <table class="monthly-table-mini">
+            <thead><tr><th>月份</th><th>Spin</th><th>FCO</th><th>碎</th><th>PCO</th></tr></thead>
+            <tbody>${mrows}</tbody>
+          </table>
+        </div>`;
+    }
+    const ds = getDailyStats(recs);
+    let dailyHtml = '';
+    if (ds) {
+      dailyHtml = `
+        <div class="collapsible-header" onclick="toggleCollapsible(this)" style="cursor:pointer">
+          ☑ 今日Spin
+        </div>
+        <div class="collapsible-body">
+          <table class="monthly-table-mini">
+            <thead><tr><th>日期</th><th>Spin</th><th>FCO</th><th>碎</th><th>PCO</th></tr></thead>
+            <tbody>${statsRowsHTML([ds])}</tbody>
+          </table>
+        </div>`;
+    }
+    if (!historyPages[acc.id]) historyPages[acc.id] = 1;
+    const totalPages = Math.max(1, Math.ceil(recs.length / PAGE_SIZE));
+    if (historyPages[acc.id] > totalPages) historyPages[acc.id] = totalPages;
+    const page = historyPages[acc.id];
+    const pageRecs = recs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const paginationHtml = recs.length > PAGE_SIZE ? `<div class="pagination">${paginationHTML(page, totalPages, `changePage('${acc.id}',`)}</div>` : '';
+    return `
+    <div class="account-card${acc.disabled ? ' disabled' : ''}" id="card-${acc.id}" onclick="selectAccount('${acc.id}')">
+      <div class="account-header">
+        <div class="account-info">
+          <h3>${esc(acc.accountId)}${nickname}</h3>
+          <p>${esc(acc.email)} · ${Number(acc.objektCount)||0} objekt${acc.device ? ' · '+esc(acc.device) : ''}</p>
+        </div>
+        <div class="account-actions">
+          <button class="btn btn-outline btn-sm ico ico-edit" onclick="showAccountModal('${acc.id}')"><span class="ico-g">{ }</span></button>
+        </div>
+      </div>
+      <div class="account-stats">
+        <div class="mini-stat"><div class="mv">${c.total}</div><div class="ml">Spin</div></div>
+        <div class="mini-stat fco"><div class="mv">${c.FCO}</div><div class="ml">FCO</div></div>
+        <div class="mini-stat sui"><div class="mv">${c['碎']}</div><div class="ml">碎</div></div>
+        <div class="mini-stat pco"><div class="mv">${c.PCO}${c.hasPCO > 0 ? `<span class="pco-hint-frac"> / ${c.hasPCO}</span>` : ''}</div><div class="ml">PCO</div></div>
+      </div>
+      <div class="timer-bar" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-bottom:8px">
+        <div class="timer-hint ${timer.cls}" style="flex:1 1 250px;margin:0">${timer.text}</div>
+        <div class="timer-actions" style="display:flex;gap:6px;flex:0 0 auto">
+          <button class="btn btn-outline btn-sm ico ico-count" onclick="editSpinCount('${acc.id}')" title="修改可用次數"><span class="ico-g">#</span></button>
+          <button class="btn btn-outline btn-sm ico ico-timer" onclick="startTimer('${acc.id}')" title="設定倒數計時"><span class="ico-g">◷</span></button>
+          <button class="btn btn-outline btn-sm ico ico-reset" onclick="resetSpinCount('${acc.id}')" title="清零可用次數"><span class="ico-g">↺</span></button>
+        </div>
+      </div>
+      <div class="spin-row">
+        <button class="btn btn-spin" onclick="doSpin('${acc.id}')">Spin</button>
+      </div>
+      <div class="card-sections">
+      ${dailyHtml}
+      ${monthlyHtml}
+      <div class="collapsible-header" onclick="toggleCollapsible(this)">
+        <span class="arrow">▶</span> 歷史記錄
+      </div>
+      <div class="collapsible-body" id="history-${acc.id}">
+        ${renderRecordPage(recs, page)}
+        ${paginationHtml}
+      </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function changePage(accountId, delta) {
+  const recs = getAccountRecords(accountId);
+  const totalPages = Math.max(1, Math.ceil(recs.length / PAGE_SIZE));
+  const cur = historyPages[accountId] || 1;
+  let next = cur + delta;
+  if (next < 1) next = totalPages;
+  else if (next > totalPages) next = 1;
+  historyPages[accountId] = next;
+  renderAccountHistory(accountId);
+}
+
+function renderAccountHistory(accountId) {
+  const recs = getAccountRecords(accountId);
+  const page = historyPages[accountId] || 1;
+  const totalPages = Math.max(1, Math.ceil(recs.length / PAGE_SIZE));
+  const pageRecs = recs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paginationHtml = recs.length > PAGE_SIZE ? `<div class="pagination">${paginationHTML(page, totalPages, `changePage('${accountId}',`)}</div>` : '';
+  const el = document.getElementById('history-' + accountId);
+  if (el) el.innerHTML = renderRecordPage(recs, page) + paginationHtml;
+}
+
+function renderRecord(r) {
+  const pcoNote = r.hasPCO ? '<span class="pco-note">出現PCO</span>' : '';
+  return `
+  <div class="record-item" id="rec-${escAttr(r.id)}">
+    <span class="record-time">${fmtTime(r.time)}</span>
+    ${pcoNote}<span class="result-tag ${escAttr(r.result)}">${esc(r.result)}</span>
+    <div class="record-actions">
+      <button class="btn-retro btn-sm" onclick="editRecord('${escAttr(r.id)}')">SET</button>
+      <button class="btn-retro btn-sm" style="color:var(--danger)" onclick="deleteRecord('${escAttr(r.id)}')">✕</button>
+    </div>
+  </div>`;
+}
+
+function renderEditRecord(r) {
+  return `
+  <div class="edit-row" id="rec-${escAttr(r.id)}">
+    <input type="datetime-local" step="1" class="edit-field edit-time" id="edit-time-${escAttr(r.id)}" value="${toLocalDatetime(r.time)}">
+    <div class="edit-row-2">
+      <div class="custom-select edit-field" id="edit-result-${escAttr(r.id)}">
+        <button type="button" class="custom-select-trigger" onclick="toggleCs('edit-result-${escAttr(r.id)}')">
+          <span>${esc(r.result||'FCO')}</span><span class="custom-select-arrow">▼</span>
+        </button>
+        <div class="custom-select-dropdown">
+          <div class="custom-select-option" data-value="FCO" onclick="selectCs('edit-result-${r.id}','FCO')">FCO</div>
+          <div class="custom-select-option" data-value="碎" onclick="selectCs('edit-result-${r.id}','碎')">碎</div>
+          <div class="custom-select-option" data-value="PCO" onclick="selectCs('edit-result-${r.id}','PCO')">PCO</div>
+        </div>
+      </div>
+      <label class="edit-pco-label">
+        <input type="checkbox" class="retro-checkbox" id="edit-pco-${r.id}" ${r.hasPCO?'checked':''}><span>出現PCO</span>
+      </label>
+      <div class="edit-actions">
+        <button class="btn btn-primary btn-sm" onclick="saveEditRecord('${r.id}')">✓</button>
+        <button class="btn btn-outline btn-sm" onclick="cancelEditRecord('${r.id}')">✕</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function render() {
+  renderGlobalStats();
+  if (viewMode === 'list') renderAccountList();
+  else renderAccountCards();
+  // Apply selected highlight
+  if (selectedAccountId) {
+    const el = document.querySelector(`#card-${selectedAccountId}`) || document.querySelector(`[data-id="${selectedAccountId}"]`);
+    if (el) el.classList.add('selected');
+  }
+  renderAdvancedPanel();
+}
+
+/* ===== View Toggle & Search ===== */
+function toggleView() {
+  if (_advOpen) toggleAdvanced();
+  viewMode = viewMode === 'list' ? 'card' : 'list';
+  localStorage.setItem('st_view', viewMode);
+  document.getElementById('viewToggle').textContent = viewMode === 'list' ? '㗊 卡片模式' : '☰ 列表模式';
+  render();
+}
+
+var _advOpen = false;
+
+function toggleAdvanced() {
+  _advOpen = !_advOpen;
+  var panel = document.getElementById('advancedPanel');
+  panel.style.display = _advOpen ? '' : 'none';
+  document.getElementById('advToggle').textContent = _advOpen ? '◳ 收起看板' : '◳ 量化看板';
+  // Hide only content below toolbar when advanced panel is open
+  var sections = ['searchContainer', 'sortBar', 'accountList'];
+  sections.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = _advOpen ? 'none' : '';
+  });
+  if (_advOpen) renderAdvancedPanel();
+}
+
+function renderAdvancedPanel() {
+  var panel = document.getElementById('advancedPanel');
+  if (!panel || !_advOpen) return;
+  var records = data.records.slice();
+  var c = countResults(records);
+  if (c.total === 0) {
+    panel.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text2);font-size:13px">暫無資料</div>';
+    return;
+  }
+
+  // ── Daily Fluctuation (James-Stein daily shrinkage + dual Y-axis SVG) ──
+  var days = {};
+  records.forEach(function(r) {
+    var d = new Date(r.time);
+    var key = d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2);
+    if (!days[key]) days[key] = [];
+    days[key].push(r);
+  });
+  var dayKeys = Object.keys(days).sort().reverse();
+  var dailyHTML = '';
+  if (dayKeys.length > 0) {
+    var chartDays = [];
+    for (var di = 0; di < dayKeys.length && chartDays.length < 20; di++) {
+      var dayRecs = days[dayKeys[di]];
+      var dc = countResults(dayRecs);
+      chartDays.unshift({ date: dayKeys[di], rawSui: dc.total > 0 ? dc['碎'] / dc.total : 0, pcoCount: dc.hasPCO, total: dc.total, suiCount: dc['碎'] });
+    }
+    if (chartDays.length >= 2) {
+      // Dynamic K_day: method of moments estimation
+      var globalSuiRate = c.total > 0 ? c['碎'] / c.total : 0.0931;
+      var M = chartDays.length;
+      var K_day = 10;
+      if (M > 2) {
+        var sumSqDev = 0, sumInvN = 0;
+        for (var ci = 0; ci < M; ci++) {
+          sumSqDev += Math.pow(chartDays[ci].rawSui - globalSuiRate, 2);
+          if (chartDays[ci].total > 0) sumInvN += 1 / chartDays[ci].total;
+        }
+        var obsVar = sumSqDev / (M - 1);
+        var noiseVar = globalSuiRate * (1 - globalSuiRate) * (sumInvN / M);
+        var tau2 = obsVar - noiseVar;
+        K_day = tau2 > 0.0001 ? (globalSuiRate * (1 - globalSuiRate)) / tau2 : 40;
+        K_day = Math.max(4, Math.min(40, K_day));
+      }
+      // Apply shrinkage
+      for (ci = 0; ci < M; ci++) {
+        var Z = chartDays[ci].total / (chartDays[ci].total + K_day);
+        chartDays[ci].shrunkSui = Z * chartDays[ci].rawSui + (1 - Z) * globalSuiRate;
+        chartDays[ci].confidence = chartDays[ci].total >= 6;
+      }
+
+      var svgW = 500, svgH = 200;
+      var padL = 28, padR = 32, padT = 22, padB = 26;
+      var cw = svgW - padL - padR, ch = svgH - padT - padB;
+      var bw = Math.max(8, Math.min(16, cw / M * 0.55));
+
+      // Unified dual-axis scaling: 1 PCO = 5% fail rate (fixed geometric ratio)
+      var maxRawSui = 0.12, maxRawPco = 1;
+      for (ci = 0; ci < M; ci++) {
+        if (chartDays[ci].shrunkSui > maxRawSui) maxRawSui = chartDays[ci].shrunkSui;
+        if (chartDays[ci].pcoCount > maxRawPco) maxRawPco = chartDays[ci].pcoCount;
+      }
+      var suiReq = maxRawPco * 0.05;
+      var targetMax = Math.max(maxRawSui, suiReq);
+      var yMaxSui = Math.min(0.25, Math.ceil(targetMax / 0.05) * 0.05);
+      var yMaxPco = Math.round(yMaxSui / 0.05);
+
+      var svgParts = '';
+      // Shared grid lines: left label (%), right label (张), 1张=5% locked
+      for (var pct = 0; pct <= Math.round(yMaxSui * 100); pct += 5) {
+        var gy = padT + ch - (pct / 100 / yMaxSui) * ch;
+        svgParts += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (svgW - padR) + '" y2="' + gy.toFixed(1) + '" stroke="var(--border)" stroke-width="1" stroke-dasharray="2,2"/>';
+        svgParts += '<text x="' + (padL - 4) + '" y="' + (gy + 3) + '" text-anchor="end" font-size="10" fill="var(--text2)" opacity="0.5">' + pct + '%</text>';
+        var pcoTick = pct / 5;
+        svgParts += '<text x="' + (svgW - padR + 10) + '" y="' + (gy + 3) + '" text-anchor="start" font-size="10" fill="var(--pco)" opacity="0.5">' + pcoTick + '</text>';
+      }
+      // Reference line 9.31%
+      var refY = padT + ch - (0.0931 / yMaxSui) * ch;
+      svgParts += '<line x1="' + padL + '" y1="' + refY.toFixed(1) + '" x2="' + (svgW - padR) + '" y2="' + refY.toFixed(1) + '" stroke="#0071e3" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.7"/>';
+      // Confidence-weighted line segments
+      for (ci = 0; ci < M - 1; ci++) {
+        var x1 = padL + (ci / (M - 1)) * cw;
+        var y1 = padT + ch - (chartDays[ci].shrunkSui / yMaxSui) * ch;
+        var x2 = padL + ((ci + 1) / (M - 1)) * cw;
+        var y2 = padT + ch - (chartDays[ci + 1].shrunkSui / yMaxSui) * ch;
+        var hi = chartDays[ci].confidence && chartDays[ci + 1].confidence;
+        var seg = hi
+          ? 'stroke="var(--warn)" stroke-width="2"'
+          : 'stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="3,3" stroke-opacity="0.35"';
+        svgParts += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" ' + seg + ' stroke-linecap="square"/>';
+      }
+      // Per-day markers
+      var hasAnyPco = false;
+      for (ci = 0; ci < M; ci++) {
+        var dx = padL + (ci / Math.max(1, M - 1)) * cw;
+        var dy = padT + ch - (chartDays[ci].shrunkSui / yMaxSui) * ch;
+        var rawPct = (chartDays[ci].rawSui * 100).toFixed(1);
+        var shrPct = (chartDays[ci].shrunkSui * 100).toFixed(1);
+        var confidenceKey = chartDays[ci].confidence ? 'high' : 'low';
+        if (chartDays[ci].pcoCount > 0) { hasAnyPco = true; }
+        svgParts += '<g class="daily-chart-point" data-index="' + ci + '" data-x="' + dx.toFixed(2) + '" data-y="' + dy.toFixed(2) + '" data-date="' + chartDays[ci].date + '" data-total="' + chartDays[ci].total + '" data-sui="' + chartDays[ci].suiCount + '" data-raw="' + rawPct + '" data-shrunk="' + shrPct + '" data-pco="' + chartDays[ci].pcoCount + '" data-confidence="' + confidenceKey + '">';
+        var dotR = chartDays[ci].confidence ? 3 : 2;
+        var dotFill = chartDays[ci].confidence ? 'var(--warn)' : 'var(--warn)';
+        var dotOpacity = chartDays[ci].confidence ? '' : ' opacity="0.35"';
+        svgParts += '<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="' + dotR + '" fill="' + dotFill + '"' + dotOpacity + ' stroke="var(--card)" stroke-width="1"/>';
+        if (chartDays[ci].pcoCount > 0) {
+          var bx = dx - bw / 2;
+          var bh = (chartDays[ci].pcoCount / yMaxPco) * ch;
+          var by = padT + ch - bh;
+          if (bh > 4) {
+            // Pixel-bevel: outer shadow rect + inner fill + highlight edges
+            svgParts += '<rect x="' + bx.toFixed(0) + '" y="' + by.toFixed(0) + '" width="' + bw.toFixed(0) + '" height="' + bh.toFixed(0) + '" fill="rgba(100,40,150,0.7)"/>';
+            svgParts += '<rect x="' + (bx+2).toFixed(0) + '" y="' + (by+2).toFixed(0) + '" width="' + (bw-4).toFixed(0) + '" height="' + (bh-4).toFixed(0) + '" fill="rgba(175,82,222,0.35)"/>';
+            svgParts += '<line x1="' + (bx+1).toFixed(0) + '" y1="' + (by+1).toFixed(0) + '" x2="' + (bx+bw-1).toFixed(0) + '" y2="' + (by+1).toFixed(0) + '" stroke="rgba(210,150,240,0.5)" stroke-width="1"/>';
+            svgParts += '<line x1="' + (bx+1).toFixed(0) + '" y1="' + (by+1).toFixed(0) + '" x2="' + (bx+1).toFixed(0) + '" y2="' + (by+bh-1).toFixed(0) + '" stroke="rgba(210,150,240,0.5)" stroke-width="1"/>';
+          } else {
+            svgParts += '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw.toFixed(0) + '" height="' + bh.toFixed(1) + '" fill="rgba(175,82,222,0.35)" stroke="var(--pco)" stroke-width="1"/>';
+          }
+        }
+        svgParts += '</g>';
+      }
+      // A shared hover cursor makes the whole plot area snap to the nearest day.
+      svgParts += '<line class="daily-chart-hover-line" x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + ch) + '"/>';
+      svgParts += '<circle class="daily-chart-hover-ring" cx="' + padL + '" cy="' + (padT + ch) + '" r="7"/>';
+      svgParts += '<circle class="daily-chart-hover-dot" cx="' + padL + '" cy="' + (padT + ch) + '" r="3"/>';
+      svgParts += '<rect class="daily-chart-hit-area" x="' + padL + '" y="' + padT + '" width="' + cw + '" height="' + ch + '" fill="transparent" pointer-events="all" aria-hidden="true"/>';
+      // X-axis labels
+      for (ci = 0; ci < M; ci++) {
+        if (M <= 7 || ci % Math.max(1, Math.floor(M / 5)) === 0 || ci === M - 1) {
+          var lx = padL + (ci / Math.max(1, M - 1)) * cw;
+          svgParts += '<text x="' + lx.toFixed(1) + '" y="' + (svgH - 6) + '" text-anchor="middle" font-size="9" fill="var(--text2)" opacity="0.5">' + chartDays[ci].date.slice(5) + '</text>';
+        }
+      }
+      var daysHint = M < 20
+        ? ' <span style="color:var(--warn);font-size:11px">（目前僅 ' + M + ' 天，累積滿 20 天後趨勢更完整）</span>'
+        : '';
+      dailyHTML = '<div class="advanced-card">'
+        + '<h4 title="最近 20 天的碎率走勢與 PCO 出現情況。可發現碎率飆升或 PCO 密集的觀測日。碎率經 James-Stein 收縮抑制小樣本噪聲（極端值會被拉回均值），K 由矩估計動態計算。實線=高置信(≥6抽)，淺虛線=低置信。移動滑鼠查看每日原始與平滑碎率">每日波動（最近 ' + M + ' 觀測日｜JS平滑 K=' + K_day.toFixed(0) + '）</h4>'
+        + '<div class="card-body"><div class="daily-chart-wrap"><svg data-daily-chart="true" data-chart-width="' + svgW + '" data-chart-height="' + svgH + '" viewBox="0 0 ' + svgW + ' ' + svgH + '" tabindex="0" role="img" aria-label="每日波动图表，可使用左右方向键查看各日期" style="width:100%;height:auto;display:block">'
+        + svgParts
+        + '</svg><div class="chart-hover-tooltip" role="tooltip" aria-hidden="true"></div></div></div>'
+        + '<div class="card-foot" style="font-size:11px;color:var(--text2);text-align:right">'
+        + '實線=高置信｜虛線=低置信｜藍線=官方9.31%'
+        + (hasAnyPco ? '｜紫柱=PCO數' : '')
+        + daysHint
+        + '</div></div>';
+    } else if (chartDays.length === 1) {
+      dailyHTML = '<div class="advanced-card"><h4>每日波動</h4><div class="card-body"><div style="font-size:13px;color:var(--text2);padding:16px">僅 1 天資料，需 ≥2 天才能繪製圖表</div></div></div>';
+    } else {
+      dailyHTML = '<div class="advanced-card"><h4>每日波動</h4><div class="card-body"><div style="font-size:13px;color:var(--text2);padding:16px">暫無資料</div></div></div>';
+    }
+  }
+
+  // ── Rolling Win Rate ──
+  var rolling = computeRollingWinRate(records, 50);
+  var sparkHTML = '';
+  if (rolling.length >= 1 && rolling[0].n >= 5) {
+    // Subsample for display (max ~60 bars)
+    var stepR = Math.max(1, Math.floor(rolling.length / 58));
+    var sampleR = [];
+    for (var ri = 0; ri < rolling.length; ri += stepR) sampleR.push(rolling[ri]);
+    if (sampleR[sampleR.length-1] !== rolling[rolling.length-1]) sampleR.push(rolling[rolling.length-1]);
+
+    // Dynamic Y-axis: find min/max and zoom in on relevant range
+    var officialWinRate = ROLLING_REFERENCE_RATE;
+    var rateMin = 1, rateMax = 0;
+    sampleR.forEach(function(w) { if (w.rate < rateMin) rateMin = w.rate; if (w.rate > rateMax) rateMax = w.rate; });
+    rateMin = Math.max(0.75, Math.floor(rateMin * 100 - 2) / 100);
+    rateMax = Math.min(1.0, Math.ceil(rateMax * 100 + 2) / 100);
+    var rateRange = rateMax - rateMin;
+    if (rateRange < 0.05) { var mid = (rateMin + rateMax) / 2; rateMin = Math.max(0.70, mid - 0.03); rateMax = Math.min(1.0, mid + 0.03); rateRange = rateMax - rateMin; }
+    // Keep the official reference visible even when all observed windows are above or below it.
+    rateMin = Math.max(0.70, Math.min(rateMin, officialWinRate - 0.02));
+    rateMax = Math.min(1.0, Math.max(rateMax, officialWinRate + 0.02));
+    rateRange = rateMax - rateMin;
+
+    // Desktop: height 100px, pad-bottom 16px, borders 4px → content 80px
+    // Mobile:  height 90px,  pad-bottom 14px, borders 4px → content 72px
+    var isMob = window.innerWidth <= 600;
+    var contentH = isMob ? 72 : 80;
+    var chartH = isMob ? 60 : 68;
+
+    var yTopPad = contentH - (2 + chartH);
+    var yBotPad = 2;
+
+    var bars = '';
+    var xLabels = '';
+    var neutralBar = [142, 142, 147];
+    var lowBar = [220, 70, 70];
+    var highBar = [65, 180, 95];
+    var trendSignals = getRollingTrendSignals(sampleR);
+    for (var bi = 0; bi < sampleR.length; bi++) {
+      var w = sampleR[bi];
+      var frac = Math.max(0, Math.min(1, (w.rate - rateMin) / rateRange));
+      var h = Math.round(2 + frac * chartH);
+      var trend = trendSignals[bi];
+      var trendSignal = trend.signal;
+      var barColor = trendSignal === 'up' ? highBar : trendSignal === 'down' ? lowBar : neutralBar;
+      bars += '<div class="rolling-bar" data-index="' + bi + '" data-rate="' + w.rate + '" data-n="' + w.n + '" data-label="' + (w.label || '') + '" data-trend="' + trend.delta + '" data-trend-signal="' + trendSignal + '" style="height:' + h + 'px;background:rgb(' + barColor.join(',') + ')"></div>';
+      if (bi > 0 && bi % Math.max(1, Math.floor(sampleR.length / 7)) === 0) {
+        xLabels += '<span class="x-label" style="left:' + (100 * bi / sampleR.length).toFixed(1) + '%">' + (w.label || '') + '</span>';
+      }
+    }
+
+    var yAxis = '';
+    for (var yi = 4; yi >= 0; yi--) {
+      var val = rateMin + (yi / 4) * rateRange;
+      yAxis += '<span>' + (val * 100).toFixed(0) + '%</span>';
+    }
+
+    var yLines = '';
+    for (var yi = 0; yi <= 4; yi++) {
+      var by = 2 + Math.round((yi / 4) * chartH);
+      yLines += '<div class="y-line" style="bottom:' + by + 'px"></div>';
+    }
+    var refY = 2 + Math.round(((officialWinRate - rateMin) / rateRange) * chartH);
+    var refLine = '<div class="y-line rolling-reference-line" style="bottom:' + refY + 'px;border-color:#0071e3;opacity:0.9;border-top-width:2px;border-top-style:dashed"></div>';
+
+      sparkHTML = '<div class="advanced-card" style="grid-column:1/-1">'
+      + '<div class="rolling-chart-heading"><h4 style="margin-bottom:2px" title="50 抽窗口滑動非碎率走勢。可觀察近期運氣方向：柱體由紅轉綠表示勝率回升中，低於藍虛線表示該段表現不如官方期望 90.7%。移動滑鼠查看窗口精確勝率與日期">滾動勝率</h4><div class="chart-hover-tooltip" role="tooltip" aria-hidden="true"></div></div>'
+      + '<div class="card-body"><div class="rolling-chart-wrap"><div class="rolling-chart-lg" style="margin:0 -8px">'
+      + '<div class="chart-y-axis" style="padding:' + yTopPad + 'px 0 ' + yBotPad + 'px 0">' + yAxis + '</div>'
+      + '<div class="chart-bars-wrap" tabindex="0" role="img" aria-label="滾動勝率圖表，可使用左右方向鍵查看各窗口">'
+      + yLines
+      + bars
+      + refLine
+      + '</div>'
+      + xLabels
+      + '</div></div></div>'
+      + '<div class="card-foot rolling-legend" style="font-size:11px;color:var(--text2);text-align:right">紅=下滑｜灰=平穩｜綠=回升｜藍=官方</div>'
+      + '</div>';
+  }
+
+  // ── Account Performance (James-Stein shrinkage on PCO rate) ──
+  var accHTML = '';
+  var accPerf = [];
+  var globalPcoRate = c.hasPCO / c.total;
+  var K = 100;
+  data.accounts.forEach(function(acc) {
+    var aRecs = data.records.filter(function(r) { return r.accountId === acc.id; });
+    var ac = countResults(aRecs);
+    if (ac.total === 0) return;
+    var rawPco = ac.hasPCO / ac.total;
+    var Z = ac.total / (ac.total + K);
+    var shrunkPco = Z * rawPco + (1 - Z) * globalPcoRate;
+    accPerf.push({
+      accountId: acc.accountId,
+      total: ac.total,
+      rawPco: rawPco,
+      shrunkPco: shrunkPco,
+      Z: Z,
+      hasPCO: ac.hasPCO,
+      fcoRate: ac.FCO / ac.total,
+      suiRate: ac['碎'] / ac.total
+    });
+  });
+  if (accPerf.length > 0) {
+    accPerf.sort(function(a, b) { return b.shrunkPco - a.shrunkPco; });
+    var accRows = '';
+    for (var ai = 0; ai < accPerf.length && ai < 14; ai++) {
+      var ap = accPerf[ai];
+      var pcoShrStr = (ap.shrunkPco * 100).toFixed(2) + '%';
+      var pcoRawStr = (ap.rawPco * 100).toFixed(1) + '%';
+      var pcoColor = ap.hasPCO > 0 ? 'color:var(--pco);font-weight:600' : 'color:var(--text2)';
+      var fcoColor = ap.fcoRate >= 0.87 ? 'color:var(--fco);font-weight:600' : 'color:var(--text2)';
+      var suiColor = ap.suiRate >= 0.12 ? 'color:var(--warn);font-weight:600' : 'color:var(--text2)';
+      accRows += '<tr><td style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escAttr(ap.accountId) + '">' + esc(ap.accountId) + '</td>'
+        + '<td style="font-size:12px">' + ap.total + '</td>'
+        + '<td style="font-size:12px;' + pcoColor + '">' + (ap.hasPCO > 0 ? ap.hasPCO : '0') + '</td>'
+        + '<td style="font-size:12px;' + fcoColor + '">' + (ap.fcoRate * 100).toFixed(1) + '%</td>'
+        + '<td style="font-size:12px;' + pcoColor + '" title="原始 ' + pcoRawStr + '｜信賴權重 ' + (ap.Z * 100).toFixed(0) + '%｜' + ap.hasPCO + ' 次 PCO">' + pcoShrStr + '</td>'
+        + '<td style="font-size:12px;' + suiColor + '">' + (ap.suiRate * 100).toFixed(1) + '%</td></tr>';
+    }
+    accHTML = '<div class="advanced-card">'
+      + '<h4 title="按 James-Stein 收縮 PCO 率排序（K=100）。小樣本帳號的高 PCO 率會被系統性拉回全域均值，僅大樣本且 PCO 率持續偏高的帳號才能穩定排前。懸浮 PCO 率*列查看收縮前的原始值與該帳號的信賴權重">帳號績效比較（按收縮 PCO 率排序）</h4>'
+      + '<div class="card-body"><table style="width:100%;border-collapse:collapse;font-size:13px">'
+      + '<colgroup>'
+      + '<col style="width:120px"><col style="width:34px"><col style="width:28px"><col style="width:54px"><col style="width:54px"><col style="width:48px">'
+      + '</colgroup>'
+      + '<thead><tr style="color:var(--text2);font-size:12px"><td>帳號名</td><td>Spin</td><td>PCO</td><td>FCO率</td><td title="James-Stein 收縮 PCO 率 (K=100)">PCO率*</td><td>碎率</td></tr></thead>'
+      + '<tbody>' + accRows + '</tbody></table></div></div>';
+  }
+
+  // ── SPRT: PCO burst detection ──
+  var pcoH0 = 0.01, pcoH1 = 0.05;
+  var sprLambda = 0, sprN = 0, sprHits = 0;
+  var sprSorted = records.slice().sort(function(a,b){return new Date(a.time)-new Date(b.time);});
+  sprSorted.forEach(function(r) {
+    sprN++;
+    if (r.hasPCO) { sprLambda += Math.log(pcoH1 / pcoH0); sprHits++; }
+    else { sprLambda += Math.log((1 - pcoH1) / (1 - pcoH0)); }
+  });
+  var sprThreshold = Math.log(0.8 / 0.05); // α=0.05, β=0.20 → ~2.77
+  var sprStatus = sprLambda >= sprThreshold ? '<span style="color:var(--danger);font-weight:600">PCO 釋放密集！</span>'
+    : sprLambda >= sprThreshold * 0.5 ? '<span style="color:var(--warn)">邊界接近</span>'
+    : '<span style="color:var(--text2)">正常</span>';
+  var sprHTML = '<div class="advanced-card">'
+    + '<h4 title="即時監測 PCO 釋放密度。Λ 突破上界 ≈2.77 表示近期 PCO 出現頻率顯著高於正常水平（爆發窗口），可集中消耗 spinCount 衝擊 PCO。Λ 顯示當前累積證據強度，數值越大偏離正常越遠">PCO 爆發檢測 (SPRT)</h4>'
+    + '<div class="card-body"><div style="font-size:13px;color:var(--text);line-height:1.6">狀態：' + sprStatus + '</div>'
+    + '<div style="font-size:11px;color:var(--text2);margin-top:4px">'
+    + 'Λ=' + sprLambda.toFixed(2) + ' (上界=' + sprThreshold.toFixed(1) + ')｜' + sprN + ' 筆中 PCO 出現 ' + sprHits + ' 次</div></div>'
+    + '</div>';
+
+  // ── PCO Position Distribution (Dirichlet-Multinomial) ──
+  var alpha = [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1];
+  records.forEach(function(r) {
+    if (!r.hasPCO) return;
+    var pos = safePcoPosition(r);
+    if (pos === null) return;
+    alpha[pos - 1]++;
+  });
+  var pcoTotal = 0;
+  for (var i = 0; i < 16; i++) pcoTotal += alpha[i] - 1;
+  var totalAlpha = 16 + pcoTotal;
+  var uniform = 1 / 16;
+  // Confidence-weighted saturation: low N → muted colors (rational skepticism)
+  var satN = Math.min(1, pcoTotal / 30);
+  var pcoHTML = '';
+  if (pcoTotal > 0) {
+    var probs = []; var maxDev = 0;
+    for (i = 0; i < 16; i++) {
+      var p = alpha[i] / totalAlpha;
+      probs.push(p);
+      var d = p - uniform;
+      if (d > maxDev) maxDev = d;
+    }
+    var cells = probs.map(function(prob, idx) {
+      var pos = idx + 1;
+      var dev = prob - uniform;
+      var intensity = (dev > 0 && maxDev > 0 ? (dev / maxDev) * 0.75 + 0.2 : 0.15) * satN;
+      var bg = dev > 0
+        ? 'rgba(175,82,222,' + Math.max(0.08, intensity).toFixed(2) + ')'
+        : 'rgba(120,120,128,' + Math.max(0.06, 0.15 * satN).toFixed(2) + ')';
+      var fg = intensity > 0.45 ? '#fff' : 'var(--text)';
+      var count = alpha[idx] - 1;
+      return '<div class="heatmap-cell" style="background:' + bg + ';color:' + fg + ';min-height:28px">'
+        + '<span class="pos-num">' + pos + '</span>'
+        + '<span class="pos-count">' + (count > 0 ? count : '0') + '</span>'
+        + '</div>';
+    }).join('');
+    var topPositions = [];
+    for (i = 0; i < 16; i++) { var c = alpha[i] - 1; if (c > 0) topPositions.push({pos: i+1, n: c, prob: probs[i]}); }
+    topPositions.sort(function(a,b){ return b.n - a.n; });
+    var topStr = topPositions.slice(0, 3).map(function(x){ return '#' + x.pos + '(' + x.n + '次·' + (x.prob * 100).toFixed(1) + '%)'; }).join('、');
+    var satNote = pcoTotal < 30 ? ' <span style="opacity:0.6">(飽和度隨樣本量逐漸增強)</span>' : '';
+    pcoHTML = '<div class="advanced-card">'
+      + '<h4 title="4×4 盲抽網格的 PCO 後驗機率熱圖，紫色越濃表示該位置出現 PCO 的機率越偏離均勻分佈 6.25%，可作為 Spin 點擊位置的參考。使用 Dirichlet 先驗逐步更新，N<30 時色彩淡弱提示數據尚不足以形成可靠結論">PCO 位置分佈</h4>'
+      + '<div class="card-body"><div class="heatmap-grid">' + cells + '</div></div>'
+      + '<div class="card-foot" style="font-size:12px;color:var(--text2)">共 ' + pcoTotal + ' 次 PCO 記錄'
+      + (topStr ? '，最常：' + topStr : '') + satNote + '</div>'
+      + '</div>';
+  }
+
+  panel.innerHTML = `
+    <div class="advanced-grid">
+      ${sparkHTML}
+      ${dailyHTML}
+      ${accHTML}
+      ${pcoHTML}
+      ${sprHTML}
+    </div>`;
+  touchPinResets.length = 0;
+  initDailyChartHover();
+  initRollingChartHover();
+}
+
+var touchPinResets = [];
+document.addEventListener('pointerdown', function(event) {
+  if (event.pointerType !== 'touch') return;
+  var t = event.target;
+  if (t && t.closest && t.closest('.daily-chart-wrap, .rolling-chart-wrap, .rolling-chart-heading')) return;
+  for (var i = 0; i < touchPinResets.length; i++) touchPinResets[i]();
+});
+
+function initDailyChartHover() {
+  var svg = document.querySelector('[data-daily-chart]');
+  if (!svg) return;
+  var wrap = svg.closest('.daily-chart-wrap');
+  var hitArea = svg.querySelector('.daily-chart-hit-area');
+  var line = svg.querySelector('.daily-chart-hover-line');
+  var ring = svg.querySelector('.daily-chart-hover-ring');
+  var dot = svg.querySelector('.daily-chart-hover-dot');
+  var tooltip = wrap && wrap.querySelector('.chart-hover-tooltip');
+  var pointEls = Array.prototype.slice.call(svg.querySelectorAll('.daily-chart-point'));
+  if (!wrap || !hitArea || !line || !ring || !dot || !tooltip || pointEls.length === 0) return;
+
+  var viewWidth = Number(svg.dataset.chartWidth) || 500;
+  var activeIndex = -1;
+  var pinned = false;
+  var touching = false;
+
+  function resetTouchPin() {
+    pinned = false;
+    clearActive();
+  }
+  touchPinResets.push(resetTouchPin);
+  var points = pointEls.map(function(el) {
+    return {
+      el: el,
+      x: Number(el.dataset.x),
+      y: Number(el.dataset.y),
+    };
+  });
+
+  function renderTooltip(point) {
+    var el = point.el;
+    var total = Number(el.dataset.total) || 0;
+    var sui = Number(el.dataset.sui) || 0;
+    var pco = Number(el.dataset.pco) || 0;
+    var confidence = el.dataset.confidence === 'high' ? '高置信' : '低置信';
+    tooltip.innerHTML = '<div class="chart-tooltip-date">' + el.dataset.date + '</div>'
+      + '<div class="chart-tooltip-summary"><strong>Spin ' + total + '</strong><strong class="chart-tooltip-fail">碎 ' + sui + ' · ' + el.dataset.raw + '%</strong><strong class="chart-tooltip-pco">PCO ' + pco + '</strong></div>'
+      + '<div class="chart-tooltip-meta">JS 平滑 ' + el.dataset.shrunk + '% · ' + confidence + '</div>';
+  }
+
+  function setActive(index) {
+    var point = points[index];
+    if (!point) return;
+    if (activeIndex !== index && points[activeIndex]) points[activeIndex].el.classList.remove('is-active');
+    activeIndex = index;
+    point.el.classList.add('is-active');
+    line.setAttribute('x1', point.x);
+    line.setAttribute('x2', point.x);
+    ring.setAttribute('cx', point.x);
+    ring.setAttribute('cy', point.y);
+    dot.setAttribute('cx', point.x);
+    dot.setAttribute('cy', point.y);
+    line.classList.add('is-visible');
+    ring.classList.add('is-visible');
+    dot.classList.add('is-visible');
+    renderTooltip(point);
+    tooltip.style.left = (point.x / viewWidth * 100).toFixed(2) + '%';
+    tooltip.dataset.anchor = point.x < viewWidth * 0.22 ? 'left' : point.x > viewWidth * 0.78 ? 'right' : 'center';
+    tooltip.classList.add('is-visible');
+    var svgRect = svg.getBoundingClientRect();
+    var chartHeight = Number(svg.dataset.chartHeight) || 200;
+    var pointY = point.y / chartHeight * svgRect.height;
+    var tooltipHeight = tooltip.offsetHeight;
+    var gap = 7;
+    var top = pointY > tooltipHeight + gap + 4 ? pointY - tooltipHeight - gap : pointY + gap;
+    var maxTop = Math.max(4, svgRect.height - tooltipHeight - 4);
+    tooltip.style.top = Math.max(4, Math.min(top, maxTop)).toFixed(1) + 'px';
+    tooltip.setAttribute('aria-hidden', 'false');
+  }
+
+  function clearActive() {
+    if (points[activeIndex]) points[activeIndex].el.classList.remove('is-active');
+    activeIndex = -1;
+    line.classList.remove('is-visible');
+    ring.classList.remove('is-visible');
+    dot.classList.remove('is-visible');
+    tooltip.classList.remove('is-visible');
+    tooltip.setAttribute('aria-hidden', 'true');
+  }
+
+  function nearestPoint(event) {
+    var rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    var x = (event.clientX - rect.left) / rect.width * viewWidth;
+    var nearest = 0;
+    var distance = Infinity;
+    points.forEach(function(point, index) {
+      var nextDistance = Math.abs(point.x - x);
+      if (nextDistance < distance) {
+        distance = nextDistance;
+        nearest = index;
+      }
+    });
+    setActive(nearest);
+  }
+
+  hitArea.addEventListener('pointerenter', function(event) {
+    if (event.pointerType !== 'touch') nearestPoint(event);
+  });
+  hitArea.addEventListener('pointerdown', function(event) {
+    if (event.pointerType !== 'touch') return;
+    touching = true;
+    pinned = true;
+    nearestPoint(event);
+  });
+  hitArea.addEventListener('pointermove', function(event) {
+    if (event.pointerType === 'touch') {
+      if (touching) nearestPoint(event);
+      return;
+    }
+    nearestPoint(event);
+  });
+  hitArea.addEventListener('pointerup', function(event) {
+    if (event.pointerType === 'touch') touching = false;
+  });
+  hitArea.addEventListener('pointerleave', function(event) {
+    if (event.pointerType === 'touch' && pinned) { touching = false; return; }
+    clearActive();
+  });
+  hitArea.addEventListener('pointercancel', function(event) {
+    if (event.pointerType === 'touch' && pinned) { touching = false; return; }
+    clearActive();
+  });
+
+  svg.addEventListener('blur', function() {
+    if (pinned) return;
+    clearActive();
+  });
+  svg.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+      resetTouchPin();
+      return;
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    var next = activeIndex;
+    if (next < 0) next = event.key === 'ArrowRight' ? 0 : points.length - 1;
+    else next += event.key === 'ArrowRight' ? 1 : -1;
+    if (next < 0) next = points.length - 1;
+    if (next >= points.length) next = 0;
+    setActive(next);
+  });
+}
+
+function initRollingChartHover() {
+  var barsWrap = document.querySelector('.rolling-chart-wrap .chart-bars-wrap');
+  if (!barsWrap) return;
+  var card = barsWrap.closest('.advanced-card');
+  var tooltip = card && card.querySelector('.rolling-chart-heading .chart-hover-tooltip');
+  var barEls = Array.prototype.slice.call(barsWrap.querySelectorAll('.rolling-bar'));
+  if (!card || !tooltip || barEls.length === 0) return;
+
+  var activeIndex = -1;
+  var pinned = false;
+  var touching = false;
+
+  function resetTouchPin() {
+    pinned = false;
+    clearActive();
+  }
+  touchPinResets.push(resetTouchPin);
+
+  function renderTooltip(bar) {
+    var rate = Number(bar.dataset.rate) || 0;
+    var trend = Number(bar.dataset.trend) * 100;
+    var trendSignal = bar.dataset.trendSignal;
+    var trendText = trendSignal === 'up' ? '↑ +' + trend.toFixed(1) + 'pp' : trendSignal === 'down' ? '↓ ' + Math.abs(trend).toFixed(1) + 'pp' : '→ 未達信號';
+    tooltip.innerHTML = '<div class="chart-tooltip-summary"><strong>' + bar.dataset.label + '</strong><strong>' + (rate * 100).toFixed(1) + '%</strong><strong>' + (Number(bar.dataset.n) || 0) + ' 抽</strong><span class="chart-tooltip-comparison">' + trendText + '</span></div>';
+  }
+
+  function setActive(index) {
+    var bar = barEls[index];
+    if (!bar) return;
+    if (activeIndex !== index && barEls[activeIndex]) barEls[activeIndex].classList.remove('is-active');
+    activeIndex = index;
+    bar.classList.add('is-active');
+    renderTooltip(bar);
+    tooltip.style.left = '';
+    tooltip.style.top = '';
+    tooltip.dataset.anchor = 'right';
+    tooltip.classList.add('is-visible');
+    tooltip.setAttribute('aria-hidden', 'false');
+  }
+
+  function clearActive() {
+    if (barEls[activeIndex]) barEls[activeIndex].classList.remove('is-active');
+    activeIndex = -1;
+    tooltip.classList.remove('is-visible');
+    tooltip.setAttribute('aria-hidden', 'true');
+  }
+
+  function nearestBar(event) {
+    var nearest = 0;
+    var distance = Infinity;
+    barEls.forEach(function(bar, index) {
+      var rect = bar.getBoundingClientRect();
+      var nextDistance = Math.abs(rect.left + rect.width / 2 - event.clientX);
+      if (nextDistance < distance) {
+        distance = nextDistance;
+        nearest = index;
+      }
+    });
+    setActive(nearest);
+  }
+
+  barsWrap.addEventListener('pointerenter', function(event) {
+    if (event.pointerType !== 'touch') nearestBar(event);
+  });
+  barsWrap.addEventListener('pointerdown', function(event) {
+    if (event.pointerType !== 'touch') return;
+    touching = true;
+    pinned = true;
+    nearestBar(event);
+  });
+  barsWrap.addEventListener('pointermove', function(event) {
+    if (event.pointerType === 'touch') {
+      if (touching) nearestBar(event);
+      return;
+    }
+    nearestBar(event);
+  });
+  barsWrap.addEventListener('pointerup', function(event) {
+    if (event.pointerType === 'touch') touching = false;
+  });
+  barsWrap.addEventListener('pointerleave', function(event) {
+    if (event.pointerType === 'touch' && pinned) { touching = false; return; }
+    clearActive();
+  });
+  barsWrap.addEventListener('pointercancel', function(event) {
+    if (event.pointerType === 'touch' && pinned) { touching = false; return; }
+    clearActive();
+  });
+  barsWrap.addEventListener('blur', function() {
+    if (pinned) return;
+    clearActive();
+  });
+  barsWrap.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+      resetTouchPin();
+      return;
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    var next = activeIndex;
+    if (next < 0) next = event.key === 'ArrowRight' ? 0 : barEls.length - 1;
+    else next += event.key === 'ArrowRight' ? 1 : -1;
+    if (next < 0) next = barEls.length - 1;
+    if (next >= barEls.length) next = 0;
+    setActive(next);
+  });
+}
+function getVisibleAccounts() {
+  const q = searchQuery.trim().toLowerCase();
+  if (!q) return data.accounts.slice();
+  return data.accounts.filter(a =>
+    a.accountId.toLowerCase().includes(q) ||
+    (a.nickname || '').toLowerCase().includes(q) ||
+    a.email.toLowerCase().includes(q) ||
+    (a.device || '').toLowerCase().includes(q)
+  );
+}
+
+/* ===== List View Rendering & Sorting ===== */
+const SORT_OPTIONS = [
+  { field: 'nickname',  label: '代號',  defaultAsc: true },
+  { field: 'accountId', label: '帳號名', defaultAsc: true },
+  { field: 'spinCount', label: '可用次數', defaultAsc: true },
+  { field: 'timer',     label: '倒數計時', defaultAsc: true },
+  { field: 'objektCount', label: 'Objekt', defaultAsc: true },
+  { field: 'lastSpin',  label: '最後Spin', defaultAsc: false },
+];
+
+function getLastRecord(accountId) {
+  const recs = data.records.filter(r => r.accountId === accountId);
+  if (recs.length === 0) return null;
+  return recs.sort((a, b) => new Date(b.time) - new Date(a.time))[0];
+}
+
+function sortAccounts(accounts) {
+  const sorted = [...accounts];
+  sorted.sort((a, b) => {
+    let cmp = 0;
+    switch (sortField) {
+      case 'accountId':
+        cmp = a.accountId.localeCompare(b.accountId);
+        break;
+      case 'nickname': {
+        const aNum = parseInt(a.nickname);
+        const bNum = parseInt(b.nickname);
+        const aIsNum = !isNaN(aNum);
+        const bIsNum = !isNaN(bNum);
+        if (aIsNum && bIsNum) cmp = aNum - bNum;
+        else cmp = (a.nickname || '').localeCompare(b.nickname || '');
+        break;
+      }
+      case 'spinCount':
+        cmp = (a.spinCount || 0) - (b.spinCount || 0);
+        break;
+      case 'timer': {
+        const aEnd = a.timerEnd ? new Date(a.timerEnd).getTime() - Date.now() : Infinity;
+        const bEnd = b.timerEnd ? new Date(b.timerEnd).getTime() - Date.now() : Infinity;
+        cmp = aEnd - bEnd;
+        break;
+      }
+      case 'objektCount':
+        cmp = (a.objektCount || 0) - (b.objektCount || 0);
+        break;
+      case 'lastSpin': {
+        const aRec = getLastRecord(a.id);
+        const bRec = getLastRecord(b.id);
+        cmp = (aRec ? new Date(aRec.time).getTime() : 0) - (bRec ? new Date(bRec.time).getTime() : 0);
+        break;
+      }
+    }
+    return sortAsc ? cmp : -cmp;
+  });
+  return sorted;
+}
+
+/* ===== 代號輔助函數 ===== */
+function suggestCode() {
+  const codes = data.accounts
+    .map(a => parseInt(a.nickname))
+    .filter(n => !isNaN(n))
+    .sort((a, b) => a - b);
+  for (let i = 0; i < codes.length; i++) {
+    if (codes[i] !== i) return i;
+  }
+  return codes.length;
+}
+
+function oneTimeGapCheck() {
+  const codes = data.accounts
+    .map(a => parseInt(a.nickname))
+    .filter(n => !isNaN(n))
+    .sort((a, b) => a - b);
+  const gaps = [];
+  let expected = 0;
+  for (const code of codes) {
+    while (code > expected) {
+      gaps.push(expected);
+      expected++;
+    }
+    expected = code + 1;
+  }
+  if (gaps.length > 0) {
+    if (gaps.length <= 3) {
+      showToast(`[!] 檢測到代號缺口：${gaps.join(', ')}`);
+    } else {
+      showToast(`[!] 檢測到 ${gaps.length} 個代號缺口（如：${gaps.slice(0, 3).join(', ')}...）`);
+    }
+  }
+}
+
+function renderSortBar() {
+  const bar = document.getElementById('sortBar');
+  if (!bar) return;
+  const chips = SORT_OPTIONS.map(opt => {
+    const active = sortField === opt.field;
+    let label = opt.label;
+    if (active) {
+      label += sortAsc ? ' ↑' : ' ↓';
+    }
+    return `<button class="sort-chip${active ? ' active' : ''}" data-sort="${opt.field}">${label}</button>`;
+  }).join('');
+  bar.innerHTML = `<span class="sort-label">排序:</span>${chips}`;
+}
+
+function renderAccountList() {
+  const el = document.getElementById('accountList');
+  el.className = 'account-list';
+  renderSortBar();
+  const visible = getVisibleAccounts();
+  const sorted = sortAccounts(visible);
+  // If selected account is no longer visible, deselect
+  if (selectedAccountId && !sorted.some(a => a.id === selectedAccountId)) {
+    selectedAccountId = null;
+  }
+  if (sorted.length === 0) {
+    el.innerHTML = data.accounts.length === 0
+      ? '<div class="empty-hint">還沒有帳戶，點擊上方「+ 新增帳戶」開始</div>'
+      : '<div class="empty-hint">沒有找到相符的帳戶</div>';
+    return;
+  }
+  el.innerHTML = sorted.map((acc) => {
+    const code = acc.nickname && !isNaN(parseInt(acc.nickname)) ? acc.nickname : '';
+    const recs = getAccountRecords(acc.id);
+    const timer = getTimerText(acc.id);
+    const selected = acc.id === selectedAccountId ? ' selected' : '';
+    const disabledCls = acc.disabled ? ' disabled' : '';
+    return `
+    <div class="account-row${selected}${disabledCls}" data-id="${acc.id}" onclick="selectAccount('${acc.id}')" ondblclick="showAccountDetail('${acc.id}')">
+      <span class="row-index">${code || '?'}</span>
+      <div class="row-name">${esc(acc.accountId)}</div>
+      <div class="row-email">${esc(acc.email)}</div>
+      <div class="row-device">${acc.device ? esc(acc.device) : ''}</div>
+      <div class="row-objekt">${(Number(acc.objektCount) || 0) > 0 ? '[' + (Number(acc.objektCount) || 0) + ']' : ''}</div>
+      <div class="row-timer">
+        <div class="timer-spins">${timer.spinsText}</div>
+        <div class="timer-countdown ${timer.cls}">${timer.countdownText}</div>
+      </div>
+      <div class="row-actions" onclick="event.stopPropagation()">
+        <button class="btn-spin-row" onclick="doSpin('${acc.id}')">Spin</button>
+        <button class="btn btn-outline btn-sm ico ico-timer" onclick="startTimer('${acc.id}')" title="設定倒數計時"><span class="ico-g">◷</span></button>
+        <button class="btn btn-outline btn-sm ico ico-count" onclick="editSpinCount('${acc.id}')" title="修改可用次數"><span class="ico-g">#</span></button>
+        <button class="btn btn-outline btn-sm ico ico-edit" onclick="showAccountModal('${acc.id}')" title="編輯帳戶"><span class="ico-g">{ }</span></button>
+        <button class="btn btn-outline btn-sm ico ${acc.disabled ? 'ico-enable' : 'ico-disable'}" onclick="toggleAccountDisabled('${acc.id}')" title="${acc.disabled ? '啟用帳戶' : '停用帳戶'}"${acc.disabled ? '' : ' style="opacity:0.7"'}><span class="ico-g">${acc.disabled ? '▶' : '⊘'}</span></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteAccount('${acc.id}')" title="刪除">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ===== Selection & Keyboard ===== */
+function selectAccount(id) {
+  // 已停用帳戶不進入選中態：避免觸控滑動誤觸時取消淡化效果
+  const acc = data.accounts.find(a => a.id === id);
+  if (acc && acc.disabled) return;
+  selectedAccountId = id;
+  // Remove old selection
+  document.querySelectorAll('.account-row.selected, .account-card.selected').forEach(el => el.classList.remove('selected'));
+  const el = document.querySelector(`[data-id="${id}"]`) || document.getElementById(`card-${id}`);
+  if (el) el.classList.add('selected');
+}
+
+/* ===== Keyboard Spin Flow ===== */
+function resultDot(r) {
+  const color = r === 'FCO' ? 'var(--fco)' : r === '碎' ? 'var(--sui)' : 'var(--pco)';
+  return `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};vertical-align:middle;position:relative;top:-1px;margin-right:3px"></span>`;
+}
+function initiateKeyboardSpin(accountId, result, hasPCO) {
+  pendingSpin = { accountId, result, hasPCO };
+  const acc = data.accounts.find(a => a.id === accountId);
+  const name = acc ? acc.accountId : '?';
+  const dot = resultDot(result);
+  const pcoLabel = hasPCO ? ' + PCO' : '';
+  showConfirmBar(`${dot} ${result}${pcoLabel} → ${esc(name)} &nbsp; &nbsp; <span class="confirm-hint">[Y 確認 / N 取消]</span>`);
+}
+
+/* 共用的 Spin 提交核心：新增記錄、扣減可用次數、雲端同步。
+   兩條流程（彈窗點擊 / 鍵盤快捷鍵）共用此處，避免邏輯分叉。 */
+function commitSpin(accountId, time, result, hasPCO) {
+  const acc = data.accounts.find(a => a.id === accountId);
+  if (!acc || acc.disabled) { showToast('[!] 此帳戶已停用，無法記錄'); return null; }
+  data.records.push({ id: uid(), accountId, time, result, hasPCO });
+  if ((acc.spinCount || 0) > 0) acc.spinCount--;
+  createRecord(data.records[data.records.length - 1]);
+  if (acc) syncAccount(acc);
+  return acc;
+}
+
+function executeKeyboardSpin() {
+  if (!pendingSpin) return;
+  const { accountId, result, hasPCO } = pendingSpin;
+  pendingSpin = null;
+  hideConfirmBar();
+  const time = new Date().toISOString();
+  const acc = commitSpin(accountId, time, result, hasPCO);
+  if (!acc) return;
+  const name = acc.accountId;
+  const dot = resultDot(result);
+  showToast(`${dot} ${esc(name)} → ${result}`);
+  render();
+}
+
+function cancelKeyboardSpin() {
+  pendingSpin = null;
+  hideConfirmBar();
+}
+
+/* ===== Confirm Bar ===== */
+function showConfirmBar(html) {
+  const bar = document.getElementById('confirmBar');
+  bar.innerHTML = html;
+  bar.style.display = 'flex';
+}
+function hideConfirmBar() {
+  document.getElementById('confirmBar').style.display = 'none';
+}
+
+/* ===== Toast ===== */
+function showToast(message) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = message;
+  container.appendChild(toast);
+  setTimeout(() => { if (toast.parentNode) toast.remove(); }, 1500);
+}
+
+/* ===== Global Keyboard Shortcuts ===== */
+function handleKeydown(e) {
+  const tag = e.target.tagName;
+  const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+  // Escape: blur input or cancel pending
+  if (e.key === 'Escape') {
+    if (pendingSpin) { cancelKeyboardSpin(); e.preventDefault(); return; }
+    if (isInput) { e.target.blur(); e.preventDefault(); return; }
+    if (document.getElementById('modalRoot').innerHTML) { closeModal(); e.preventDefault(); return; }
+    return;
+  }
+
+  // If modal is open, ignore most shortcuts
+  if (document.getElementById('modalRoot').innerHTML) return;
+
+  // Y/N confirmation for pending spin
+  if (pendingSpin) {
+    if (e.key === 'y' || e.key === 'Y' || e.key === 'Enter') {
+      e.preventDefault();
+      executeKeyboardSpin();
+    } else if (e.key === 'n' || e.key === 'N') {
+      e.preventDefault();
+      cancelKeyboardSpin();
+    }
+    return;
+  }
+
+  // If focusing input, only handle Ctrl+F and Escape (already handled above)
+  if (isInput) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'f') { e.preventDefault(); return; }
+    if (e.key === 'Enter') { e.target.blur(); e.preventDefault(); return; }
+    return;
+  }
+
+  // Ctrl+F or / → focus search input (list mode only)
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+    if (viewMode !== 'list') return;
+    e.preventDefault();
+    const inp = document.getElementById('searchInput');
+    if (inp) { inp.focus(); inp.select(); }
+    return;
+  }
+  if (e.key === '/' && !isInput && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    // Don't steal '/' from the search bar if it's visible
+    const inp = document.getElementById('searchInput');
+    if (inp && viewMode === 'list') { inp.focus(); inp.select(); }
+    return;
+  }
+
+  // Arrow keys: navigate selection in list mode
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const visible = sortAccounts(getVisibleAccounts());
+    if (visible.length === 0) return;
+    let idx = selectedAccountId ? visible.findIndex(a => a.id === selectedAccountId) : -1;
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    let attempts = 0;
+    do {
+      idx = (idx + step + visible.length) % visible.length;
+      attempts++;
+    } while (visible[idx].disabled && attempts < visible.length);
+    if (!visible[idx].disabled) selectAccount(visible[idx].id);
+    return;
+  }
+
+  // Number keys 1-9: select by visible index, skip disabled
+  if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    const visible = sortAccounts(getVisibleAccounts());
+    let idx = parseInt(e.key) - 1;
+    if (idx < visible.length && !visible[idx].disabled) {
+      selectAccount(visible[idx].id);
+    } else if (idx < visible.length) {
+      for (let scan = 0; scan < visible.length; scan++) {
+        if (!visible[scan].disabled) { selectAccount(visible[scan].id); break; }
+      }
+    }
+    return;
+  }
+
+  // Enter: open account detail modal
+  if (e.key === 'Enter' && selectedAccountId) {
+    e.preventDefault();
+    showAccountDetail(selectedAccountId);
+    return;
+  }
+
+  // F / S / P (with optional Shift for hasPCO)
+  if (!selectedAccountId) return;
+  const key = e.key.toLowerCase();
+  const resultMap = { 'f': 'FCO', 's': '碎', 'p': 'PCO' };
+  if (key in resultMap) {
+    e.preventDefault();
+    initiateKeyboardSpin(selectedAccountId, resultMap[key], e.shiftKey);
+  }
+}
+
+function initSearch() {
+  const inp = document.getElementById('searchInput');
+  if (!inp) return;
+  inp.addEventListener('input', () => {
+    searchQuery = inp.value;
+    if (viewMode === 'list') renderAccountList(); else render();
+  });
+  // Sort bar click delegation
+  document.getElementById('sortBar').addEventListener('click', (e) => {
+    const chip = e.target.closest('.sort-chip');
+    if (!chip) return;
+    const field = chip.dataset.sort;
+    if (sortField === field) {
+      sortAsc = !sortAsc;
+    } else {
+      sortField = field;
+      const opt = SORT_OPTIONS.find(o => o.field === field);
+      sortAsc = opt ? opt.defaultAsc : true;
+    }
+    render();
+  });
+  // Click blank area to deselect (document-level for reliability)
+  document.addEventListener('click', (e) => {
+    // On account row/card → don't deselect (let row click handle selection)
+    if (e.target.closest('.account-row') || e.target.closest('.account-card')) return;
+    // On interactive UI elements → don't deselect
+    if (e.target.closest('button, input, select, textarea, .modal-overlay, .modal, .prob-sidebar, .sidebar-overlay, .sidebar-fab, .confirm-bar, .toolbar, .dropdown-wrap')) return;
+    if (selectedAccountId) {
+      selectedAccountId = null;
+      document.querySelectorAll('.account-row.selected, .account-card.selected').forEach(el => el.classList.remove('selected'));
+    }
+  });
+}
+
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/* esc() now escapes quotes as well, so it is safe in both text and
+   double-quoted attribute contexts. escAttr is kept as an explicit alias. */
+function escAttr(s) {
+  return esc(s);
+}
+
+// Dropdown (touch friendly: hover alone is unreliable on iOS/Android)
+function toggleDropdown(btn) {
+  const wrap = btn.closest('.dropdown-wrap');
+  if (!wrap) return;
+  const willOpen = !wrap.classList.contains('open');
+  document.querySelectorAll('.dropdown-wrap.open').forEach(function(w) {
+    w.classList.remove('open');
+    const b = w.querySelector('.btn');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  });
+  wrap.classList.toggle('open', willOpen);
+  btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+}
+document.addEventListener('click', function(e) {
+  if (e.target.closest('.dropdown-wrap')) return;
+  document.querySelectorAll('.dropdown-wrap.open').forEach(function(w) {
+    w.classList.remove('open');
+    const b = w.querySelector('.btn');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  });
+});
+
+// ── Custom Select Dropdown ──
+function toggleCs(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle('open');
+}
+function selectCs(id, val) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el._value = val;
+  var trigger = el.querySelector('.custom-select-trigger');
+  var opts = el.querySelectorAll('.custom-select-option');
+  for (var i = 0; i < opts.length; i++) {
+    if (opts[i].dataset.value === val) {
+      opts[i].classList.add('selected');
+      if (trigger) trigger.firstElementChild.textContent = opts[i].textContent;
+    } else {
+      opts[i].classList.remove('selected');
+    }
+  }
+  el.classList.remove('open');
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.custom-select')) {
+    var open = document.querySelectorAll('.custom-select.open');
+    for (var i = 0; i < open.length; i++) open[i].classList.remove('open');
+  }
+});
+
+/** Extract the domain label between '@' and the first '.' from an email.
+ *  e.g. "user@gmail.com" → "gmail", "foo@naver.com" → "naver", "bar@yahoo.co.jp" → "yahoo" */
+function getEmailDomain(email) {
+  var at = email.indexOf('@');
+  if (at === -1) return '';
+  var after = email.slice(at + 1);
+  var dot = after.indexOf('.');
+  return dot === -1 ? after : after.slice(0, dot);
+}
+
+// 帳戶詳情彈窗（列表模式雙擊/Enter）
+function showAccountDetail(accountId) {
+  const acc = data.accounts.find(a => a.id === accountId);
+  if (!acc) return;
+  const recs = getAccountRecords(acc.id);
+  const c = countResults(recs);
+  const timer = getTimerText(acc.id);
+  const ms = getMonthlyStats(recs);
+  const ds = getDailyStats(recs);
+
+  let monthlyHtml = '';
+  if (ms.length > 0) {
+    const mrows = statsRowsHTML(ms);
+    monthlyHtml = `
+      <div class="collapsible-header" onclick="toggleCollapsible(this)">
+        <span class="arrow">▶</span> 月度統計
+      </div>
+      <div class="collapsible-body">
+        <table class="monthly-table-mini">
+          <thead><tr><th>月份</th><th>Spin</th><th>FCO</th><th>碎</th><th>PCO</th></tr></thead>
+          <tbody>${mrows}</tbody>
+        </table>
+      </div>`;
+  }
+  let dailyHtml = '';
+  if (ds) {
+    dailyHtml = `
+      <div class="collapsible-header" onclick="toggleCollapsible(this)" style="cursor:pointer">
+        ☑ 今日Spin
+      </div>
+      <div class="collapsible-body">
+        <table class="monthly-table-mini">
+          <thead><tr><th>日期</th><th>Spin</th><th>FCO</th><th>碎</th><th>PCO</th></tr></thead>
+          <tbody>${statsRowsHTML([ds])}</tbody>
+        </table>
+      </div>`;
+  }
+  if (!historyPages[acc.id]) historyPages[acc.id] = 1;
+  const totalPages = Math.max(1, Math.ceil(recs.length / PAGE_SIZE));
+  if (historyPages[acc.id] > totalPages) historyPages[acc.id] = totalPages;
+  const page = historyPages[acc.id];
+  const pageRecs = recs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paginationHtml = recs.length > PAGE_SIZE ? paginationHTML(page, totalPages, `changePageDetail('${acc.id}',`) : '';
+  const historyRecs = renderRecordPage(recs, page);
+
+  document.getElementById('modalRoot').innerHTML = `
+  <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:360px;padding:16px;max-height:92vh;overflow-y:auto">
+      <div style="display:flex;align-items:start;justify-content:space-between;margin-bottom:6px;gap:8px">
+        <div style="flex:1;min-width:0;overflow:hidden">
+          <h2 style="margin:0;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(acc.accountId)}</h2>
+          <p style="font-size:12px;color:var(--text2);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(acc.email)} · ${Number(acc.objektCount)||0} objekt${acc.device ? ' · '+esc(acc.device) : ''}</p>
+        </div>
+        <div style="flex-shrink:0">
+          <button class="btn btn-outline btn-sm ico ico-edit" onclick="showAccountModal('${acc.id}')"><span class="ico-g">{ }</span></button>
+        </div>
+      </div>
+      <div class="account-stats">
+        <div class="mini-stat"><div class="mv">${c.total}</div><div class="ml">Spin</div></div>
+        <div class="mini-stat fco"><div class="mv">${c.FCO}</div><div class="ml">FCO</div></div>
+        <div class="mini-stat sui"><div class="mv">${c['碎']}</div><div class="ml">碎</div></div>
+        <div class="mini-stat pco"><div class="mv">${c.PCO}${c.hasPCO > 0 ? `<span class="pco-hint-frac"> / ${c.hasPCO}</span>` : ''}</div><div class="ml">PCO</div></div>
+      </div>
+      <div style="text-align:center;margin:8px 0">
+        ${acc.disabled ? '<span style="color:var(--text2);font-size:12px">（已停用）</span> ' : ''}
+        <span class="${timer.cls}" style="font-size:12px">${timer.text}</span>
+      </div>
+      <div style="text-align:center;margin-bottom:8px">
+        ${acc.disabled ? `
+        <button class="btn btn-outline btn-sm" onclick="toggleAccountDisabled('${acc.id}')">▶ 啟用帳戶</button>
+        ` : `
+        <button class="btn btn-spin" onclick="doSpin('${acc.id}')">Spin</button>
+        <button class="btn btn-outline btn-sm ico ico-timer" onclick="startTimer('${acc.id}')" style="margin-left:6px" title="設定倒數計時"><span class="ico-g">◷</span></button>
+        <button class="btn btn-outline btn-sm ico ico-count" onclick="editSpinCount('${acc.id}')" title="修改可用次數"><span class="ico-g">#</span></button>
+        `}
+      </div>
+      ${dailyHtml}
+      ${monthlyHtml}
+      <div class="collapsible-header" onclick="toggleCollapsible(this)">
+        <span class="arrow open">▶</span> 歷史記錄
+      </div>
+      <div class="collapsible-body open">
+        <div id="mh-body-${acc.id}">${historyRecs}</div>
+        <div class="pagination" id="mh-page-${acc.id}">${paginationHtml}</div>
+      </div>
+      <div class="modal-actions" style="margin-top:12px">
+        <button class="btn btn-outline" onclick="closeModal()">關閉</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function changePageDetail(accountId, delta) {
+  const cur = historyPages[accountId] || 1;
+  const recs = getAccountRecords(accountId);
+  const totalPages = Math.max(1, Math.ceil(recs.length / PAGE_SIZE));
+  let next = cur + delta;
+  if (next < 1) next = totalPages;
+  else if (next > totalPages) next = 1;
+  historyPages[accountId] = next;
+  const page = historyPages[accountId];
+  const pageRecs = recs.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // Update only the history section in the modal (no full re-render flash)
+  const bodyEl = document.getElementById('mh-body-' + accountId);
+  const pageEl = document.getElementById('mh-page-' + accountId);
+  if (bodyEl) bodyEl.innerHTML = renderRecordPage(recs, page);
+  if (pageEl) {
+    pageEl.innerHTML = recs.length > PAGE_SIZE ? paginationHTML(page, totalPages, `changePageDetail('${accountId}',`) : '';
+  }
+}
+
+// 帳戶彈窗
+function showAccountModal(editId) {
+  const acc = editId ? data.accounts.find(a => a.id === editId) : null;
+  const title = acc ? '編輯帳戶' : '新增帳戶';
+  const suggestHtml = !editId ? `<div style="font-size:12px;color:var(--text2);margin-top:4px">&gt; 建議填入：${suggestCode()}（下一個可用號碼）</div>` : '';
+  document.getElementById('modalRoot').innerHTML = `
+  <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h2>${title}</h2>
+      <label>信箱 (Email) *</label>
+      <input id="m-email" value="${acc ? escAttr(acc.email) : ''}" placeholder="example@mail.com">
+      <label>帳戶 ID *</label>
+      <input id="m-accid" value="${acc ? escAttr(acc.accountId) : ''}" placeholder="Account ID">
+      <label>代號 (可選)</label>
+      <input id="m-nick" value="${acc ? escAttr(acc.nickname||'') : ''}" placeholder="代號">${suggestHtml}
+      <div style="display:flex;gap:8px">
+        <div style="flex:1"><label>Objekt 數量</label><input id="m-objekt" type="number" min="0" value="${acc ? (Number(acc.objektCount)||'') : ''}" placeholder="0"></div>
+        <div style="flex:1"><label>登入裝置</label><input id="m-device" value="${acc ? escAttr(acc.device||'') : ''}" placeholder="如 iPhone / PC"></div>
+      </div>
+      ${acc ? `
+      <label style="display:flex;align-items:center;gap:8px;margin-top:4px;font-size:14px;color:var(--text2);cursor:pointer">
+        <input type="checkbox" class="retro-checkbox" id="m-disabled" ${acc.disabled ? 'checked' : ''}><span style="flex:1">停用此帳戶（保留記錄，僅淡化顯示）</span>
+      </label>` : ''}
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" onclick="saveAccount('${editId||''}')">儲存</button>
+      </div>
+    </div>
+  </div>`;
+  setupWheelStep(document.getElementById('m-objekt'), false, true);
+}
+
+function saveAccount(editId) {
+  const email = document.getElementById('m-email').value.trim();
+  const accountId = document.getElementById('m-accid').value.trim();
+  const nickname = document.getElementById('m-nick').value.trim();
+  const objektCount = Math.max(0, parseInt(document.getElementById('m-objekt').value) || 0);
+  const device = document.getElementById('m-device').value.trim();
+  if (!email || !accountId) { alert('信箱和帳戶 ID 為必填項'); return; }
+  // 檢查代號重複
+  if (nickname && data.accounts.some(a => a.nickname === nickname && a.id !== editId)) {
+    alert('此代號已被使用');
+    return;
+  }
+  // 新增時檢查是否跳號
+  const isNew = !editId;
+  if (isNew) {
+    const inputNum = parseInt(nickname);
+    if (!isNaN(inputNum)) {
+      const suggested = suggestCode();
+      if (inputNum > suggested) {
+        showToast(`&gt; 代號 ${inputNum} 跳過了建議值 ${suggested}`);
+      }
+    }
+  }
+  if (editId) {
+    const acc = data.accounts.find(a => a.id === editId);
+    if (acc) { acc.email = email; acc.accountId = accountId; acc.nickname = nickname; acc.objektCount = objektCount; acc.device = device; acc.disabled = document.getElementById('m-disabled')?.checked || false; syncAccount(acc); }
+    closeModal(); render();
+  } else {
+    data.accounts.push({ id: uid(), email, accountId, nickname, objektCount, device, disabled: false });
+    createAccount(data.accounts[data.accounts.length - 1]); closeModal(); render();
+  }
+  oneTimeGapCheck();
+}
+
+function deleteAccount(id) {
+  if (!confirm('確定刪除此帳戶及其所有 spin 記錄？')) return;
+  data.accounts = data.accounts.filter(a => a.id !== id);
+  data.records = data.records.filter(r => r.accountId !== id);
+  delAccount(id); render();
+  oneTimeGapCheck();
+}
+
+function toggleAccountDisabled(id) {
+  const acc = data.accounts.find(a => a.id === id);
+  if (!acc) return;
+  acc.disabled = !acc.disabled;
+  syncAccount(acc); render();
+}
+
+// Spin
+function doSpin(accountId) {
+  const acc = data.accounts.find(a => a.id === accountId);
+  if (acc && acc.disabled) { showToast('此帳戶已停用，請先啟用再操作'); return; }
+  const now = toLocalDatetime(new Date().toISOString());
+  document.getElementById('modalRoot').innerHTML = `
+  <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="max-width:315px">
+      <h2>選擇 Spin 結果</h2>
+      <label style="font-size:.85rem;color:var(--text2)">時間（可手動修改）</label>
+      <input type="datetime-local" step="1" id="spin-time-input" value="${now}" style="display:block;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;border-radius:0;line-height:1.4;padding:8px 12px;border:2px solid var(--border);margin-bottom:12px;background:var(--card);color:var(--text);font-size:.9rem;font-family:inherit">
+      <label style="font-size:14px;margin-bottom:8px;cursor:pointer;color:var(--text);display:flex;align-items:center;gap:6px">
+        <input type="checkbox" class="retro-checkbox" id="spin-pco-flag"><span>額外出現 PCO</span>
+      </label>
+      <div class="spin-choices">
+        <button class="spin-choice-btn fco" onclick="saveSpin('${accountId}','FCO')">FCO</button>
+        <button class="spin-choice-btn sui" onclick="saveSpin('${accountId}','碎')">碎</button>
+        <button class="spin-choice-btn pco" onclick="saveSpin('${accountId}','PCO')">PCO</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function saveSpin(accountId, result) {
+  const timeVal = document.getElementById('spin-time-input').value;
+  if (!timeVal) { alert('請選擇時間'); return; }
+  const time = new Date(timeVal).toISOString();
+  const hasPCO = document.getElementById('spin-pco-flag')?.checked || false;
+  if (!commitSpin(accountId, time, result, hasPCO)) return;
+  closeModal();
+  render();
+}
+
+// 編輯記錄
+function editRecord(recId) {
+  const r = data.records.find(x => x.id === recId);
+  if (!r) return;
+  const el = document.getElementById('rec-' + recId);
+  if (el) { el.outerHTML = renderEditRecord(r); selectCs('edit-result-' + recId, r.result); }
+}
+
+function saveEditRecord(recId) {
+  const r = data.records.find(x => x.id === recId);
+  if (!r) return;
+  const timeVal = document.getElementById('edit-time-' + recId).value;
+  const resultVal = document.getElementById('edit-result-' + recId)._value;
+  const hasPCO = document.getElementById('edit-pco-' + recId).checked;
+  if (!timeVal) { alert('請選擇時間'); return; }
+  r.time = new Date(timeVal).toISOString();
+  r.result = resultVal;
+  r.hasPCO = hasPCO;
+  syncRecord(r); render();
+}
+
+function cancelEditRecord(recId) {
+  const r = data.records.find(x => x.id === recId);
+  if (!r) return;
+  const el = document.getElementById('rec-' + recId);
+  if (el) el.outerHTML = renderRecord(r);
+}
+
+function deleteRecord(recId) {
+  if (!confirm('確定刪除這筆記錄？')) return;
+  data.records = data.records.filter(r => r.id !== recId);
+  delRecord(recId); render();
+}
+
+
+
+let _scrollY = 0;
+let _bodyFixed = false;
+function lockBodyScroll() {
+  if (_bodyFixed) return;
+  _bodyFixed = true;
+  _scrollY = window.scrollY;
+  document.body.style.position = 'fixed';
+  document.body.style.top = -_scrollY + 'px';
+  document.body.style.width = '100%';
+}
+function unlockBodyScroll() {
+  _bodyFixed = false;
+  document.body.style.position = '';
+  document.body.style.top = '';
+  document.body.style.width = '';
+  window.scrollTo(0, _scrollY);
+}
+function closeModal() {
+  document.getElementById('modalRoot').innerHTML = '';
+}
+new MutationObserver(() => {
+  if (document.getElementById('modalRoot').innerHTML) { lockBodyScroll(); } else { unlockBodyScroll(); }
+}).observe(document.getElementById('modalRoot'), { childList: true, subtree: true });
+
+let _sidebarOpen = false;
+function toggleSidebar() {
+  _sidebarOpen = !_sidebarOpen;
+  document.getElementById('probSidebar').classList.toggle('open', _sidebarOpen);
+  document.getElementById('sidebarOverlay').classList.toggle('show', _sidebarOpen);
+  if (_sidebarOpen) { lockBodyScroll(); } else { unlockBodyScroll(); }
+}
+
+// 匯出
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `nft-spin-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportCSV() {
+  const date = new Date().toISOString().slice(0, 10);
+  function esc(v) {
+    const s = String(v ?? '');
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function toRow(arr) { return arr.map(esc).join(','); }
+  // Build account summary rows
+  const accRows = data.accounts.map(acc => {
+    const recs = data.records.filter(r => r.accountId === acc.id);
+    const c = countResults(recs);
+    return [acc.id, acc.email, acc.accountId, acc.nickname||'', acc.objektCount||0, acc.device||'', acc.spinCount||0, acc.timerEnd||'', acc.timerDuration||'', c.total, c.FCO, c['碎'], c.PCO, c.hasPCO];
+  });
+  // Build all record rows
+  const recRows = data.records.slice().sort((a,b)=>new Date(b.time)-new Date(a.time)).map(r => {
+    const acc = data.accounts.find(a => a.id === r.accountId);
+    return [r.id, r.accountId, acc?acc.accountId:'', acc?(acc.nickname||''):'', fmtTime(r.time), r.result, r.hasPCO?'是':'否', r.pcoPosition||''];
+  });
+  // Single CSV with both sections
+  const lines = [];
+  // Section 1: Account summary
+  lines.push(toRow(['ID','信箱','帳戶ID','代號','Objekt數量','登入裝置','可用次數','倒數計時截止','倒數計時時長(ms)','總Spin','FCO','碎','PCO','出現PCO次數']));
+  accRows.forEach(r => lines.push(toRow(r)));
+  // Blank separator + section 2 header
+  lines.push('');
+  lines.push(toRow(['記錄ID','帳戶ID(UUID)','帳戶名','代號','時間','結果','是否出現PCO','PCO位置']));
+  recRows.forEach(r => lines.push(toRow(r)));
+
+  const csv = '﻿' + lines.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `nft-spin-full-${date}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// 匯入
+function sanitizeImported(obj) {
+  if (!obj || !Array.isArray(obj.accounts) || !Array.isArray(obj.records)) throw new Error('格式錯誤');
+  const ID_RE = /^[a-zA-Z0-9_-]{1,200}$/;
+  const RESULT_OK = { 'FCO': 1, '碎': 1, 'PCO': 1 };
+  const isIntIn = (v, min, max, nullable) => {
+    if (v === undefined || v === null || v === '') return nullable ? null : 0;
+    let n = v;
+    if (typeof n === 'string' && /^-?\d+$/.test(n.trim())) n = Number(n.trim());
+    return (typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max) ? n : undefined;
+  };
+  const isBoolLike = v => v === undefined || v === null || v === '' || typeof v === 'boolean' || v === 0 || v === 1 || v === '0' || v === '1' || v === 'false' || v === 'true';
+  const isTimerEnd = v => v === undefined || v === null || v === '' || (typeof v === 'string' && v.length <= 64 && !Number.isNaN(Date.parse(v)));
+
+  const accountIds = new Set();
+  obj.accounts = obj.accounts.filter(a => {
+    if (!a || typeof a !== 'object' || !ID_RE.test(a.id || '')) return false;
+    if (accountIds.has(a.id)) return false;
+    if (typeof a.email !== 'string' || !a.email || typeof a.accountId !== 'string' || !a.accountId) return false;
+    if (['nickname', 'device'].some(k => a[k] !== undefined && a[k] !== null && typeof a[k] !== 'string')) return false;
+    if (isIntIn(a.objektCount, 0, 1e9, false) === undefined) return false;
+    if (isIntIn(a.spinCount, 0, 1e6, false) === undefined) return false;
+    if (isIntIn(a.timerDuration, 0, 1e12, true) === undefined) return false;
+    if (!isTimerEnd(a.timerEnd) || !isBoolLike(a.disabled)) return false;
+    accountIds.add(a.id);
+    return true;
+  });
+  const recordIds = new Set();
+  obj.records = obj.records.filter(r => {
+    if (!r || typeof r !== 'object' || !ID_RE.test(r.id || '') || recordIds.has(r.id)) return false;
+    if (!ID_RE.test(r.accountId || '') || !accountIds.has(r.accountId)) return false;
+    if (!RESULT_OK[r.result]) return false;
+    if (typeof r.time !== 'string' || r.time.length > 64 || Number.isNaN(Date.parse(r.time))) return false;
+    if (r.hasPCO !== undefined && r.hasPCO !== null && !isBoolLike(r.hasPCO)) return false;
+    if (r.pcoPosition != null) {
+      let pos = r.pcoPosition;
+      if (typeof pos === 'string' && /^\d+$/.test(pos.trim())) pos = Number(pos.trim());
+      if (!Number.isInteger(pos) || pos < 1 || pos > 16) return false;
+    }
+    recordIds.add(r.id);
+    return true;
+  });
+  return obj;
+}
+
+function importData(event) {
+  const input = event.target;
+  const file = input.files[0];
+  if (!file) return;
+  if (!confirm('匯入將覆蓋目前所有資料，確定繼續？')) {
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const imported = sanitizeImported(JSON.parse(e.target.result));
+      const ok = await save(imported);
+      if (!ok) {
+        alert('匯入失敗：伺服器未儲存資料，目前資料未變更');
+        return;
+      }
+      data = imported;
+      render();
+      oneTimeGapCheck();
+      alert('匯入成功！');
+    } catch(err) {
+      alert('匯入失敗：檔案格式不正確');
+    } finally {
+      input.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+// 主題
+function initTheme() {
+  const stored = localStorage.getItem(THEME_KEY);
+  const t = stored || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', t);
+  updateThemeBtn(t);
+  updateThemeColorMeta(t);
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem(THEME_KEY, next);
+  updateThemeBtn(next);
+  updateThemeColorMeta(next);
+}
+
+function updateThemeBtn(t) {
+  const btn = document.getElementById('themeBtn');
+  btn.textContent = t === 'dark' ? '○ 亮色模式' : '● 深色模式';
+}
+
+function updateThemeColorMeta(t) {
+  const color = t === 'dark' ? '#000000' : '#ffffff';
+  // If a manually-set override meta (no media attr) already exists, just update it
+  let meta = document.querySelector('meta[name="theme-color"]:not([media])');
+  if (meta) {
+    meta.setAttribute('content', color);
+    return;
+  }
+  // Remove the two media-query-based <meta> tags, replace with a single override
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function(el) { el.remove(); });
+  meta = document.createElement('meta');
+  meta.name = 'theme-color';
+  meta.content = color;
+  document.head.appendChild(meta);
+}
+
+let _randomInited = false;
+let _randomTimer = 0;
+let _pcoLogPage = 1;
+const PCO_LOG_PAGE_SIZE = 5;
+
+function generateRandom() {
+  clearTimeout(_randomTimer);
+  const num = Math.floor(Math.random() * 16) + 1;
+  const el = document.getElementById('randomResult');
+  if (!el) return;
+  _randomInited = true;
+  var str = String(num);
+  var i = 0;
+  el.textContent = '';
+  el.classList.add('typing');
+  function typeNext() {
+    if (i < str.length) {
+      el.textContent = str.slice(0, i + 1);
+      i++;
+      _randomTimer = setTimeout(typeNext, 130);
+    } else {
+      el.classList.remove('typing');
+    }
+  }
+  _randomTimer = setTimeout(typeNext, 80);
+}
+
+const TITLE_TEXT = 'OBJEKT SPIN TRACKER';
+function typeTitle(callback) {
+  const el = document.getElementById('mainTitle');
+  if (!el) { if (callback) callback(); return; }
+  el.innerHTML = '';
+  var i = 0;
+  function typeNext() {
+    if (i < TITLE_TEXT.length) {
+      el.innerHTML = TITLE_TEXT.slice(0, i + 1) + '<span class="typing-cursor">|</span>';
+      i++;
+      setTimeout(typeNext, 70);
+    } else {
+      el.innerHTML = TITLE_TEXT;
+      if (callback) callback();
+    }
+  }
+  setTimeout(typeNext, 120);
+}
+
+// 初始化
+(async () => {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+  initTheme();
+  try {
+    await load();
+    // Init view mode
+    const toggleBtn = document.getElementById('viewToggle');
+    if (toggleBtn) toggleBtn.textContent = viewMode === 'list' ? '㗊 卡片模式' : '☰ 列表模式';
+    render();
+    document.body.classList.add('first-load');
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) {
+      overlay.classList.add('fade-out');
+      setTimeout(function() { overlay.style.display = 'none'; }, 400);
+    }
+    setTimeout(function() { typeTitle(); }, 80);
+    setTimeout(() => document.body.classList.remove('first-load'), 1500);
+    setInterval(tickTimers, 1000);
+  } catch(e) {
+    console.warn('初始化中斷：資料載入失敗');
+  }
+  // Keyboard & search
+  document.addEventListener('keydown', handleKeydown);
+  initSearch();
+
+  // Unlock iOS WebKit :active rendering on non-anchor elements.
+  // Without any touchstart listener the engine skips :active
+  // paint for <button> etc. as a scroll-performance optimisation.
+  document.body.addEventListener('touchstart', function(){}, { passive: true });
+
+  // Blur buttons on touch/mouse click (ev.detail > 0) to remove the iOS
+  // focus ring; preserve it on keyboard Enter (ev.detail === 0).
+  document.addEventListener('click', function(ev) {
+    var btn = ev.target.closest('button');
+    if (btn && ev.detail > 0) btn.blur();
+  });
+})();
+</script>
+</body>
+</html>

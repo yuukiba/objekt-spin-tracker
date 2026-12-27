@@ -1,0 +1,5 @@
+# Auto-detect text files and normalize to LF in the index
+* text=auto
+
+# Binary files — mark explicitly to avoid misdetection
+*.png binary
